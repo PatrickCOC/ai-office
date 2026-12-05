@@ -1,0 +1,12 @@
+{
+  "name": "ai-office",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A local web office for your AI coding sessions: repos are departments, sessions are staff. Works with Claude Code, Codex, Grok and Antigravity through Herdr, or headless. No dependencies; calls no model itself.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node bin/office.mjs",
+    "demo": "node bin/office.mjs --demo"
+  }
+}

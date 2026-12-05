@@ -1,0 +1,1606 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="office-token" content="__OFFICE_TOKEN__">
+<title>AI 辦公室</title>
+<style>
+  :root {
+    --bg: #0B1120; --card: #111A2E; --raised: #16213A; --ink: #E7ECF5; --muted: #A3AEC4; --faint: #8591AA; --line: #26334F; --field: #687895;
+    --blue: #6090FF; --blue-bg: #182A55; --warn: #FF9F4A; --warn-bg: #2B1A0C; --warn-line: #6E3F17; --chip: #1A2642;
+    --green: #47C98A; --green-bg: #11291E; --amber: #E9B44C; --side: #0A1020; --on-accent: #0B1120;
+    --claude: #D9774E; --codex: #E7ECF5; --grok: #8C7CFF; --antigravity: #4C9AFF;
+    color-scheme: dark;
+  }
+  /* 紫綠警戒 (alert): deep purple, lime green for what is chosen or current, orange for what needs you. Colours only. */
+  :root[data-theme="alert"] {
+    --bg: #120A1F; --card: #1C1030; --raised: #24163D; --ink: #EFE8F8; --muted: #BBAAD8; --faint: #9D8BBE; --line: #3B275C; --field: #7C64A6;
+    --blue: #A4E86A; --blue-bg: #263A1A; --warn: #FF8C21; --warn-bg: #2E170A; --warn-line: #7A3C12; --chip: #2A1A45;
+    --green: #7EE0A1; --green-bg: #13291D; --amber: #FFB13B; --side: #0D0717; --on-accent: #120A1F;
+  }
+  :root[data-theme="alert"] .brand { color: var(--warn); letter-spacing: .14em; }
+  :root[data-theme="alert"] h1 { letter-spacing: .06em; }
+  :root[data-theme="alert"] main > header { padding-bottom: 12px; border-bottom: 4px solid transparent; border-image: repeating-linear-gradient(135deg, var(--warn) 0 10px, transparent 10px 20px) 4; }
+  :root[data-theme="alert"] .side-nav { border-right-color: var(--blue-bg); }
+  /* alert type: headings in a heavy Ming serif (Noto Serif TC, else the system's Ming), tall and tight; text stays sans. */
+  :root[data-theme="alert"] { --title-font: "Noto Serif TC", "Noto Serif HK", "PMingLiU", "MingLiU", serif; }
+  :root[data-theme="alert"] :is(h1, h2, h3, .big, .brand, .stat b) { font-family: var(--title-font); font-weight: 900; }
+  :root[data-theme="alert"] :is(h1, .brand) { display: inline-block; transform: scale(.92, 1.1); transform-origin: left center; }
+  :root[data-theme="alert"] .stat b { font-size: 28px; }
+  /* alert pattern: a faint honeycomb behind everything, sharp corners, hexagon badges and counts, a corner mark on cards. */
+  :root[data-theme="alert"] body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='24.25'%3E%3Cpath d='M0 12.12 L7 0 H21 L28 12.12 L21 24.25 H7 Z M28 12.12 H42' fill='none' stroke='%23231538' stroke-width='1'/%3E%3C/svg%3E"); }
+  :root[data-theme="alert"] :is(.card, .stat, .needs, .banner, dialog, button, input[type="text"], textarea, select, .needs .item) { border-radius: 2px; }
+  :root[data-theme="alert"] .card { position: relative; }
+  :root[data-theme="alert"] .card::before { content: ""; position: absolute; top: -1px; left: -1px; width: 16px; height: 16px; border-top: 3px solid var(--blue); border-left: 3px solid var(--blue); pointer-events: none; }
+  :root[data-theme="alert"] :is(.badge, .count) { border-radius: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+  :root[data-theme="alert"] .badge { width: 32px; }
+  :root[data-theme="alert"] .count { padding: 0 10px; }
+  /* alert notices: what needs you is a WARNING panel with hazard stripes; messages get the same label. */
+  :root[data-theme="alert"] .needs { border: 2px solid var(--warn); padding-top: 22px; background: repeating-linear-gradient(135deg, var(--warn) 0 10px, #120A1F 10px 20px) top / 100% 8px no-repeat, var(--warn-bg); animation: alert-glow 2.4s ease-in-out infinite; }
+  :root[data-theme="alert"] .needs h2 { font-size: 19px; letter-spacing: .04em; }
+  :root[data-theme="alert"] .needs h2::before { content: "WARNING"; display: block; margin-bottom: 2px; font: 900 11px/1.2 var(--title-font); letter-spacing: .32em; color: var(--warn); }
+  :root[data-theme="alert"] .needs .item { border-left: 3px solid var(--warn); }
+  :root[data-theme="alert"] .banner { border: 1px solid var(--warn); padding-left: 24px; background: repeating-linear-gradient(135deg, var(--warn) 0 6px, #120A1F 6px 12px) left / 10px 100% no-repeat, var(--warn-bg); font-weight: 600; }
+  :root[data-theme="alert"] #banner::before { content: "WARNING"; display: block; font: 900 11px/1.4 var(--title-font); letter-spacing: .32em; }
+  :root[data-theme="alert"] .stat.alert { border-color: var(--warn); box-shadow: inset 0 -4px 0 var(--warn); }
+  :root[data-theme="alert"] .other-side.alert { padding: 6px 10px; border-left: 4px solid var(--warn); background: var(--warn-bg); }
+  :root[data-theme="alert"] .steps .say .mark { color: var(--blue); }
+  :root[data-theme="alert"] .steps .done .mark { color: var(--green); }
+  :root[data-theme="alert"] .steps .tool .mark { color: var(--field); }
+  :root[data-theme="alert"] .layout > .rail > .card { background: var(--raised); border-color: var(--line); }
+  :root[data-theme="alert"] :is(.spot .bubble.done, .boardroom .seat-spot .bubble.calm) { background: var(--blue-bg); color: var(--blue); border-color: var(--blue); }
+  @keyframes alert-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 140, 33, 0); } 50% { box-shadow: 0 0 18px 0 rgba(255, 140, 33, .35); } }
+  @media (prefers-reduced-motion: reduce) { :root[data-theme="alert"] .needs { animation: none; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.5 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+  .shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100vh; }
+  .side-nav { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 22px 14px; background: var(--side); border-right: 1px solid var(--line); }
+  .side-nav .group { margin: 14px 12px 4px; font-size: 11.5px; letter-spacing: .08em; color: var(--faint); font-weight: 700; }
+  .brand { font-size: 18px; font-weight: 800; padding: 0 10px 14px; }
+  .side-nav .actions { display: flex; flex-direction: column; gap: 8px; padding: 0 0 16px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+  .side-nav .actions button { width: 100%; }
+  .side-nav nav { display: flex; flex-direction: column; gap: 2px; }
+  .side-nav nav button { justify-content: space-between; display: flex; align-items: center; width: 100%; min-height: 40px; border: 0; background: none; text-align: left; padding: 0 12px; font-weight: 500; color: var(--muted); }
+  .side-nav nav button:hover { background: var(--chip); color: var(--ink); }
+  .side-nav nav button[aria-current="page"] { background: var(--blue-bg); color: var(--blue); font-weight: 700; box-shadow: none; }
+  .side-nav .foot { margin-top: auto; }
+  .count { min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--warn); color: var(--on-accent); font-size: 12px; font-weight: 700; text-align: center; }
+  main { padding: 26px 36px 48px; display: flex; flex-direction: column; gap: 22px; max-width: 1440px; width: 100%; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; line-height: 1.25; }
+  h2 { margin: 0; font-size: 16px; }
+  h3 { margin: 0; font-size: 17px; }
+  p { margin: 0; }
+  a { color: var(--blue); }
+  .muted { color: var(--muted); }
+  .faint { color: var(--faint); }
+  .small { font-size: 12.5px; }
+  .big { font-size: 22px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .between { justify-content: space-between; }
+  .end { justify-content: flex-end; }
+  .col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  button { min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--field); background: var(--card); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--blue); border-color: var(--blue); color: var(--on-accent); font-weight: 700; }
+  button.warn { background: var(--warn); border-color: var(--warn); color: var(--on-accent); font-weight: 700; }
+  button.ghost { border-color: transparent; background: none; color: var(--muted); }
+  button.ghost:hover { background: var(--chip); color: var(--ink); }
+  button.sm { min-height: 32px; padding: 0 12px; font-size: 13px; }
+  button.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--blue); text-decoration: underline; font-weight: 400; }
+  button.dashed { border-style: dashed; border-color: var(--faint); background: transparent; }
+  button.x { min-height: 28px; width: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; }
+  button[aria-current="page"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  input[type="text"], textarea, select { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--raised); color: var(--ink); font: inherit; }
+  td select { min-height: 36px; padding: 0 8px; border-radius: 6px; }
+  label.pick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--field); border-radius: 8px; background: var(--raised); }
+  label.pick:has(input:checked) { border: 2px solid var(--blue); background: var(--blue-bg); font-weight: 700; }
+  label.check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+  fieldset { margin: 0; padding: 0; border: 0; }
+  legend { padding: 0 0 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .grid { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .grid > .card { flex: 1 1 460px; }
+  .grid.roles > .card { flex: 1 1 380px; }
+  .grid > .side { flex: 1 1 280px; }
+  .grid > .wide { flex: 999 1 420px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+  .layout > .rail { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 20px; }
+  .layout > .rail > .card { background: #1A2744; border-color: #2A3A5E; gap: 14px; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .layout > .rail { position: static; } }
+  @media (max-width: 760px) {
+    .shell { grid-template-columns: 1fr; } .side-nav { position: static; height: auto; } main { padding: 18px; }
+    /* Narrow: the task wraps onto its own line under the name, and is shown whole. */
+    .desk { grid-template-columns: 28px minmax(0, 1fr) auto; }
+    .desk .what { grid-column: 2 / -1; grid-row: 2; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+  .stat b { font-size: 24px; line-height: 1.2; }
+  .stat.alert { background: var(--warn-bg); border-color: var(--warn-line); }
+  .stat.alert b { color: var(--warn); }
+  .needs { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .needs h2 { color: var(--warn); }
+  .needs .item { background: var(--card); border-radius: 8px; padding: 10px 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 12.5px; }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .chip.skill { background: var(--blue-bg); color: var(--blue); font-size: 14px; padding: 4px 4px 4px 12px; }
+  .dept-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+  .dept-head .name { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .staff { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--line); }
+  .desk { display: grid; grid-template-columns: 28px minmax(110px, 160px) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+  .desk:last-child { border-bottom: 0; }
+  .desk.attention { background: var(--warn-bg); border-radius: 8px; padding: 10px 8px; }
+  .desk.waiting { color: var(--muted); }
+  .badge { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--on-accent); font-weight: 800; font-size: 13px; background: var(--faint); }
+  .badge.claude { background: var(--claude); } .badge.codex { background: var(--codex); } .badge.grok { background: var(--grok); } .badge.antigravity { background: var(--antigravity); }
+  .badge.queued { background: none; border: 1.5px dashed var(--faint); color: var(--faint); }
+  .who { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+  .who b { font-weight: 700; }
+  .who span { font-size: 12.5px; color: var(--muted); }
+  .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .what.idle { color: var(--faint); }
+  .meta { display: flex; align-items: center; gap: 10px; justify-content: flex-end; white-space: nowrap; }
+  .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .state::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--faint); }
+  .state.working { color: var(--blue); } .state.working::before { background: var(--blue); }
+  .state.blocked { color: var(--warn); } .state.blocked::before { background: var(--warn); }
+  .state.done { color: var(--green); } .state.done::before { background: var(--green); }
+  .state.accepted::before { background: var(--ink); }
+  .state.plain::before { background: none; border: 1.5px dashed var(--faint); width: 6px; height: 6px; }
+  .quota { display: flex; flex-direction: column; gap: 0; }
+  .quota .group + .group { margin-top: 14px; padding-top: 14px; border-top: 1px solid #2A3A5E; }
+  .quota .group { display: flex; flex-direction: column; gap: 4px; }
+  .quota .line { display: grid; grid-template-columns: 52px 1fr 40px; gap: 8px; align-items: center; font-size: 12.5px; }
+  .bar { height: 6px; border-radius: 999px; background: var(--chip); position: relative; overflow: hidden; }
+  .bar > i { position: absolute; inset: 0 auto 0 0; background: var(--blue); border-radius: 999px; }
+  .bar.low > i { background: var(--warn); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; padding: 8px; border-bottom: 1px solid var(--field); color: var(--muted); font-weight: 500; }
+  td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .banner { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--warn-line); background: var(--warn-bg); color: var(--warn); white-space: pre-line; }
+  .say { padding: 12px 14px; border-radius: 8px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .say.host { background: var(--blue-bg); }
+  .say.you { background: none; border: 1px solid var(--field); }
+  .say .by { display: block; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .say.host .by { color: var(--blue); }
+  .ask { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 12px 14px; }
+  .item-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; }
+  .item-line.vetoed { border-style: dashed; border-color: var(--faint); color: var(--muted); }
+  .item-line.vetoed strong { text-decoration: line-through; }
+  dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 1px solid var(--field); border-radius: 14px; padding: 26px 30px; color: var(--ink); background: var(--card); }
+  dialog::backdrop { background: rgba(3, 6, 14, .7); }
+  dialog > .col { gap: 16px; }
+  .steps { list-style: none; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bg); max-height: 45vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .steps .step { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
+  .steps .mark { flex: 0 0 1.2em; text-align: center; }
+  .steps .tool { color: var(--muted); }
+  .steps .think { color: var(--muted); font-style: italic; }
+  .steps .error { color: var(--warn); }
+  .steps .note { color: var(--faint); font-size: 12px; }
+  .needs .item button.ok { background: var(--green-bg); color: var(--green); border-color: transparent; font-weight: 700; }
+  .needs .item button.no { background: none; color: var(--warn); border-color: var(--warn); font-weight: 700; }
+  .needs .item .reply { margin: 0; padding: 6px 10px; border-left: 3px solid var(--field); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: auto; }
+  .other-side { margin: 0; color: var(--muted); }
+  .demo-note { margin: 0; padding: 8px 14px; border: 1px dashed var(--blue); border-radius: 8px; background: var(--blue-bg); color: var(--ink); font-size: 13px; }
+  .other-side.alert { color: var(--warn); font-weight: 600; }
+  #mode-switch .seg button { min-height: 36px; padding: 0 14px; }
+  pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; max-height: 40vh; overflow: auto; }
+  .steps { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+  .steps li { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; color: var(--faint); background: var(--chip); }
+  .steps li.done { color: var(--green); background: var(--green-bg); }
+  .steps li.now { color: var(--on-accent); background: var(--blue); font-weight: 700; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tabs button { min-height: 34px; border-radius: 999px; padding: 0 14px; font-size: 13.5px; }
+  .tabs button[aria-pressed="true"] { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); font-weight: 700; }
+  .seat { display: grid; grid-template-columns: minmax(120px, 1fr) 130px 170px 120px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .seat select { min-height: 36px; padding: 0 8px; }
+  @media (max-width: 760px) { .seat { grid-template-columns: 1fr 1fr; } .seat > :first-child { grid-column: 1 / -1; } }
+  .log { display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow: auto; padding-right: 4px; }
+  .composer { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 8px; align-items: end; padding-top: 12px; border-top: 1px solid var(--line); }
+  .composer select, .composer input { min-height: 40px; }
+  @media (max-width: 760px) { .composer { grid-template-columns: 1fr; } }
+  .plan-item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .plan-item:last-child { border-bottom: 0; }
+  .plan-item .no { width: 28px; height: 28px; border-radius: 999px; background: var(--chip); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+  .plan-item.vetoed { color: var(--faint); }
+  .plan-item.vetoed strong { text-decoration: line-through; }
+  .task-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px 120px 150px 110px 120px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .task-row.head { color: var(--muted); font-size: 12.5px; padding: 4px 0; }
+  .task-row select { min-height: 34px; padding: 0 8px; }
+  @media (max-width: 1100px) { .task-row { grid-template-columns: 1fr 1fr; } .task-row > :first-child { grid-column: 1 / -1; } .task-row.head { display: none; } }
+  .progress { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--chip); }
+  .progress > i { display: block; }
+  .agent-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .agent-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; }
+  .agent-pill em { font-style: normal; font-size: 11px; letter-spacing: .06em; font-weight: 700; color: var(--faint); }
+  .agent-pill.working { border-color: #1F5A3E; } .agent-pill.working em { color: var(--green); }
+  .agent-pill.blocked { border-color: var(--warn-line); } .agent-pill.blocked em { color: var(--warn); }
+  .seg { display: inline-flex; border: 1px solid var(--field); border-radius: 9px; overflow: hidden; }
+  .seg button { min-height: 32px; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 13px; padding: 0 12px; }
+  .seg button[aria-pressed="true"] { background: var(--blue-bg); color: var(--blue); font-weight: 700; }
+  /* The pixel office: one room per department, a desk per person. Drawn with CSS and inline SVG, crisp at any scale. */
+  .pixel { --tile: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 0; padding: 14px; border-radius: 12px; background: #2A2F3D;
+    background-image: linear-gradient(#2F3546 1px, transparent 1px), linear-gradient(90deg, #2F3546 1px, transparent 1px); background-size: 8px 8px; border: 4px solid #1A1E29; }
+  .room { position: relative; margin: 6px; min-height: 300px; display: flex; flex-direction: column; border: 6px solid #3B4152; border-top-width: 26px; background: var(--floor, #8A6A45);
+    background-image: linear-gradient(45deg, rgba(0,0,0,.07) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.07) 75%), linear-gradient(45deg, rgba(0,0,0,.07) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.07) 75%);
+    background-size: var(--tile) var(--tile); background-position: 0 0, calc(var(--tile) / 2) calc(var(--tile) / 2); image-rendering: pixelated; }
+  .room > .sign { position: absolute; top: -24px; left: 6px; right: 6px; height: 22px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 12px/1 "Cascadia Mono", Consolas, monospace; color: #E8E2D0; }
+  .room > .sign button { min-height: 20px; padding: 0 8px; font: 700 11px/1 "Cascadia Mono", Consolas, monospace; background: #4A5266; border-color: #5D6680; color: #E8E2D0; border-radius: 3px; }
+  .room .wall { height: 34px; background: #D9D3C2; border-bottom: 4px solid #B9B19C; display: flex; align-items: flex-end; gap: 14px; padding: 0 10px; }
+  .room .desks { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 18px 10px; padding: 26px 12px 16px; flex: 1; align-content: start; }
+  .spot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0; min-height: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .spot:hover .name, .spot:focus-visible .name { background: #000C; }
+  .spot .name { margin-bottom: 2px; padding: 1px 6px; border-radius: 3px; background: #0008; color: #F3F1E8; font: 700 11px/1.4 "Cascadia Mono", Consolas, monospace; white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  .spot .bubble { position: absolute; bottom: calc(100% - 4px); left: 50%; transform: translateX(-50%); max-width: 150px; padding: 3px 7px; border-radius: 4px; background: #0E1A12; color: #7CF2A9; border: 1px solid #2E5E40;
+    font: 11px/1.35 "Cascadia Mono", Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; pointer-events: none; }
+  .spot .bubble.alert { background: #3A1A06; color: #FFB46B; border-color: #8A4A16; }
+  .spot .bubble.done { background: #10233A; color: #8CC2FF; border-color: #2B4D78; }
+  .spot svg { display: block; shape-rendering: crispEdges; }
+  .spot.working .who-sprite { animation: type .6s steps(2) infinite; }
+  .spot.blocked .who-sprite { animation: wave 1s steps(2) infinite; }
+  @keyframes type { 50% { transform: translateY(1px); } }
+  @keyframes wave { 50% { transform: translateY(-2px); } }
+  @media (prefers-reduced-motion: reduce) { .spot .who-sprite { animation: none !important; } }
+  .spot.empty { cursor: default; opacity: .7; }
+  .room .lounge { display: flex; align-items: flex-end; gap: 10px; padding: 0 12px 10px; }
+  .pixel-hint { color: var(--faint); font-size: 12px; }
+  .room .team { display: flex; flex-direction: column; gap: 6px; padding: 14px 12px 4px; }
+  .room .team + .team { padding-top: 4px; }
+  .room .team-label { align-self: flex-start; padding: 1px 8px; border-radius: 3px; background: #0006; color: #F3F1E8; font: 700 11px/1.5 "Cascadia Mono", Consolas, monospace; }
+  .room .team .desks { padding: 20px 0 6px; }
+  .room .team.lead .desks { justify-content: center; grid-template-columns: repeat(auto-fit, 136px); }
+  .room.closed { min-height: 0; border-top-width: 26px; align-self: start; }
+  .room.closed > :not(.sign):not(.summary) { display: none; }
+  .room .summary { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: #0005; color: #F3F1E8; font: 12px/1.4 "Cascadia Mono", Consolas, monospace; }
+  .room:not(.closed) .summary { display: none; }
+  .avatar-pick { display: flex; align-items: center; gap: 8px; }
+  /* The meeting room: a long table, the chair at its head, the heads along both sides. */
+  .boardroom { position: relative; display: flex; flex-direction: column; border: 6px solid #3B4152; border-top-width: 26px; border-radius: 4px; background: var(--floor, #5A6378);
+    background-image: linear-gradient(45deg, rgba(0,0,0,.08) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.08) 75%), linear-gradient(45deg, rgba(0,0,0,.08) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.08) 75%);
+    background-size: 24px 24px; background-position: 0 0, 12px 12px; image-rendering: pixelated; }
+  .boardroom > .sign { position: absolute; top: -24px; left: 6px; right: 6px; height: 22px; display: flex; align-items: center; justify-content: space-between; color: #E8E2D0; font: 700 12px/1 "Cascadia Mono", Consolas, monospace; }
+  .boardroom .wall { height: 96px; background: #D9D3C2; border-bottom: 4px solid #B9B19C; display: flex; align-items: flex-end; gap: 14px; padding: 0 14px; overflow: hidden; }
+  .boardroom .hall { display: flex; align-items: center; justify-content: center; gap: 0; padding: 28px 16px 22px; overflow-x: auto; }
+  .boardroom .ends { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-right: 6px; }
+  .boardroom .middle { display: flex; flex-direction: column; align-items: stretch; }
+  .boardroom .side { display: flex; justify-content: space-around; gap: 10px; padding: 0 18px; min-height: 40px; }
+  .boardroom .table { height: 64px; margin: -12px 0 -10px; border-radius: 6px; background: linear-gradient(#C08A55, #A87240); border: 4px solid #6E4626; box-shadow: inset 0 -8px 0 #8C5A30; position: relative; z-index: 2; }
+  .boardroom .side.bottom { position: relative; z-index: 3; }
+  .boardroom .seat-spot { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0; min-height: 0; border: 0; background: none; color: inherit; cursor: pointer; width: 132px; }
+  .boardroom .seat-spot .name { padding: 1px 6px; border-radius: 3px; background: #0009; color: #F3F1E8; font: 700 11px/1.4 "Cascadia Mono", Consolas, monospace; white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+  .boardroom .seat-spot .ai { margin-top: 2px; padding: 0 5px; border-radius: 3px; background: #0007; color: #C9D3E6; font: 10px/1.5 "Cascadia Mono", Consolas, monospace; }
+  .boardroom .seat-spot .bubble { position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); max-width: 160px; padding: 3px 7px; border-radius: 4px; background: #0E1A12; color: #7CF2A9; border: 1px solid #2E5E40;
+    font: 11px/1.35 "Cascadia Mono", Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 5; pointer-events: none; }
+  .boardroom .seat-spot .bubble.alert { background: #3A1A06; color: #FFB46B; border-color: #8A4A16; }
+  .boardroom .seat-spot .bubble.calm { background: #10233A; color: #8CC2FF; border-color: #2B4D78; }
+  .boardroom .seat-spot .lz.body { position: static; transform: none; animation: lz-frames var(--speed, 1.2s) steps(6) infinite; }
+  .boardroom .side.top .seat-spot { flex-direction: column; }
+  .boardroom .side.top .seat-spot .ai { order: -1; margin: 0 0 2px; }
+  .boardroom .side.bottom .seat-spot { flex-direction: column-reverse; }
+  .boardroom .side.bottom .seat-spot .bubble { bottom: auto; top: calc(100% + 2px); }
+  .boardroom .lounge { display: flex; align-items: flex-end; gap: 10px; padding: 0 14px 10px; }
+  .boardroom .empty-seat { width: 132px; height: 40px; }
+  @media (prefers-reduced-motion: reduce) { .boardroom .seat-spot .lz.body { animation: none; background-position: var(--x0) var(--y); } }
+  .skill-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+  .skill-card { gap: 8px; }
+  .skill-card p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .skill-card.open p { display: block; }
+  .role-toggle { min-height: 30px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; color: var(--muted); }
+  .role-toggle[aria-pressed="true"] { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); font-weight: 700; }
+  .role-toggle.suggest { border-style: dashed; }
+  /* The roles page as an org chart, highest first; each role folds to one line. */
+  .org { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .org .level { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 14px; width: 100%; position: relative; }
+  .org .level-name { width: 100%; text-align: center; color: var(--faint); font-size: 12px; letter-spacing: .08em; margin-bottom: 8px; }
+  .org .link { width: 2px; height: 26px; background: var(--field); }
+  .org .level.many { padding-top: 14px; border-top: 2px solid var(--field); width: auto; }
+  .role-card { width: 300px; max-width: 100%; }
+  .role-card:not(.closed) { width: 380px; }
+  .role-card.closed { gap: 0; }
+  .role-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  .role-head .face { width: 36px; height: 50px; border-radius: 6px; background-color: var(--raised); background-repeat: no-repeat; image-rendering: pixelated; flex: none; }
+  .role-head .sum { display: flex; flex-direction: column; gap: 0; min-width: 0; flex: 1; }
+  .role-head .sum span { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avatar-pick .face { width: 48px; height: 66px; border-radius: 8px; background-color: var(--raised); background-repeat: no-repeat; image-rendering: pixelated; border: 1px solid var(--line); }
+  /* LimeZu pictures from the user's own asset folder, cut out of their sheets with background-position. */
+  .lz { background-repeat: no-repeat; image-rendering: pixelated; flex: none; }
+  .station { position: relative; width: 128px; height: 150px; }
+  .station > .lz { position: absolute; left: 50%; transform: translateX(-50%); }
+  .station > .desk { top: 18px; z-index: 1; }
+  .station > .screen { top: 4px; z-index: 2; }
+  .station > .body { bottom: 0; z-index: 3; animation: lz-frames var(--speed, .9s) steps(6) infinite; }
+  @keyframes lz-frames { from { background-position: var(--x0) var(--y); } to { background-position: var(--x1) var(--y); } }
+  @media (prefers-reduced-motion: reduce) { .station > .body { animation: none; background-position: var(--x0) var(--y); } }
+  .room.lz-room .wall { height: 108px; align-items: flex-end; padding-bottom: 0; overflow: hidden; }
+  .room.lz-room .desks { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); padding-top: 34px; }
+  .spot .tool { display: inline-block; width: 14px; height: 14px; margin-right: 4px; border-radius: 3px; vertical-align: -2px; text-align: center; font-size: 10px; line-height: 14px; color: var(--on-accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side-nav">
+    <div class="brand">AI 辦公室</div>
+    <div class="actions">
+      <button type="button" id="open-task" class="primary">＋ 開任務</button>
+      <button type="button" id="call-meeting">召集會議</button>
+    </div>
+    <nav aria-label="頁面">
+      <div class="group" aria-hidden="true">總覽</div>
+      <button type="button" data-view="office">辦公室 <span id="nav-needs" class="count" hidden></span></button>
+      <button type="button" data-view="dept">部門安排</button>
+      <div class="group" aria-hidden="true">工作</div>
+      <button type="button" data-view="meeting">會議 <span id="nav-meeting" class="chip" hidden></span></button>
+      <button type="button" data-view="queue" id="nav-queue" hidden>待派任務</button>
+      <div class="group" aria-hidden="true">設定</div>
+      <button type="button" data-view="roles">角色設定</button>
+      <button type="button" data-view="skills">Skill <span id="nav-skills" class="chip" hidden></span></button>
+    </nav>
+    <div class="foot col" style="gap: 8px">
+      <button type="button" id="lang" class="ghost" style="width: 100%"></button>
+      <button type="button" id="theme" class="ghost" style="width: 100%" title="切換畫面主題"></button>
+      <button type="button" id="add-repo" class="ghost" style="width: 100%">＋ 加入 repo</button>
+    </div>
+  </aside>
+  <main>
+    <header class="row between" style="align-items: flex-end">
+      <div class="col" style="gap: 2px">
+        <h1 id="page-title">辦公室</h1>
+        <p id="counts" class="muted small"></p>
+      </div>
+      <div id="mode-switch"></div>
+    </header>
+    <p id="demo-note" class="demo-note" hidden>示範模式：session 和 AI 都是虛擬的，不會呼叫 Herdr 或任何 AI，也不花額度。開任務、看輸出、✓ 通過、✗ 未完成都可以試；會議要真的 session，示範模式不能開。</p>
+    <div id="banner" class="banner" hidden></div>
+    <section id="view-office" class="col" style="gap: 20px"></section>
+    <section id="view-meeting" class="col" style="gap: 20px" hidden></section>
+    <section id="view-dept" class="col" style="gap: 20px" hidden></section>
+    <section id="view-queue" class="col" style="gap: 16px" hidden></section>
+    <section id="view-roles" class="col" style="gap: 20px" hidden></section>
+    <section id="view-skills" class="col" style="gap: 16px" hidden></section>
+  </main>
+</div>
+
+<dialog id="repo-dialog" aria-labelledby="repo-title"><div class="col" id="repo-form"></div></dialog>
+<dialog id="task-dialog" aria-labelledby="task-title"><div class="col" id="task-form"></div></dialog>
+<dialog id="meeting-dialog" aria-labelledby="meeting-title"><div class="col" id="meeting-form"></div></dialog>
+<dialog id="result-dialog" aria-labelledby="result-title"><div class="col" id="result-body"></div></dialog>
+
+<script>
+const TOKEN = document.querySelector('meta[name="office-token"]').content;
+const $ = (id) => document.getElementById(id);
+// Everything that comes from repos, tasks, agents or Herdr is placed as text, never as HTML.
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "checked" || k === "disabled" || k === "value" || k === "selected" || k === "hidden") e[k] = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(2)) if (kid != null && kid !== false) e.append(kid);
+  return e;
+}
+// Fills a container. Takes nested lists and skips empty entries, like h() does for children.
+const put = (node, ...kids) => node.replaceChildren(...kids.flat(3).filter((k) => k != null && k !== false));
+const span = (min) => min == null ? "—" : min >= 60 ? `${Math.floor(min / 60)} 小時 ${min % 60} 分` : `${min} 分`;
+const options = (list, value) => list.map((o) => h("option", { value: o.value, selected: o.value === value }, o.label));
+const field = (id, label, hint, control) => h("div", { class: "col", style: "gap: 6px" }, h("label", { for: id }, h("strong", {}, label), hint ? h("span", { class: "muted" }, hint) : null), control);
+
+let S = null;               // the latest view from the server
+let view = "office";
+let deptRepo = null;        // the repo shown in the department view
+let draft = [];             // tasks being written in the one-off task form
+const picked = new Set();   // queue rows ticked for dispatch
+let meetingId = null;       // the meeting shown
+let talk = { to: "host", text: "" };
+// ---- language ----
+// The page is written in Chinese; another language is laid over it as it is shown. Each piece of text the page
+// puts on screen (and its titles, placeholders and labels) is looked up in web/i18n/<lang>.json: first as a whole,
+// then against patterns with {0}-style holes (names, numbers, folders), then piece by piece across separators.
+// What people wrote themselves is never translated: task text, agents' replies, anything inside translate="no",
+// <pre>, inputs and text boxes. Messages from the server go through the same lookup.
+const LANGS = [["zh-Hant", "中文"], ["en", "English"]];
+let lang = LANGS.some(([k]) => k === localStorage.getItem("lang")) ? localStorage.getItem("lang") : (/^zh/i.test(navigator.language) ? "zh-Hant" : "en");
+let words = null; // { exact: Map, patterns: [[RegExp, holes, text]] } once loaded; null shows the page as written
+const HAN = /[　-〿一-鿿＀-￯]/;
+const SEPS = [["\n", "\n"], ["　", "  "], ["・", " · "], ["；", "; "], ["、", ", "], ["，", ", "]];
+// Full-width punctuation left inside a translated sentence (a name, a list), in its English form.
+const PUNCT = [[/，/g, ", "], [/：/g, ": "], [/（/g, " ("], [/）/g, ")"], [/、/g, ", "]];
+const punct = (s) => PUNCT.reduce((x, [re, to]) => x.replace(re, to), s);
+async function loadWords() {
+  document.documentElement.lang = lang;
+  if (lang === "zh-Hant") return;
+  try {
+    const j = await (await fetch(`/i18n/${lang}.json`)).json();
+    const patterns = j.patterns.map(([from, to]) => {
+      const holes = [...from.matchAll(/\{(\d)\}/g)].map((m) => Number(m[1]));
+      const re = new RegExp(`^${from.split(/\{\d\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("([\\s\\S]*?)")}$`);
+      return [re, holes, to, from.replace(/\{\d\}/g, "").length];
+    }).sort((a, b) => b[3] - a[3]); // the most specific (the most fixed text) first
+    words = { exact: new Map(Object.entries(j.exact)), patterns };
+  } catch { words = null; }
+}
+function tr(s, depth = 0) {
+  if (!words || typeof s !== "string" || !HAN.test(s)) return s;
+  const lead = /^\s*/.exec(s)[0], tail = /\s*$/.exec(s)[0], core = s.trim();
+  const hit = words.exact.get(core);
+  if (hit != null) return lead + hit + tail;
+  if (depth > 3) return s;
+  for (const [re, holes, to] of words.patterns) {
+    const m = re.exec(core);
+    if (!m) continue;
+    const got = {};
+    // A hole left in Chinese (a title someone wrote) stays exactly as written; one now without Chinese letters gets
+    // English punctuation ("Claude，sonnet").
+    holes.forEach((n, i) => { const t = tr(m[i + 1], depth + 1); got[n] = /[一-鿿]/.test(t) ? t : punct(t); });
+    return lead + to.replace(/\{(\d)\}/g, (_, n) => got[n] ?? "") + tail;
+  }
+  for (const [sep, en] of SEPS) {
+    if (!core.includes(sep)) continue;
+    const parts = core.split(sep), done = parts.map((p) => tr(p, depth + 1));
+    if (done.some((x, i) => x !== parts[i])) return lead + done.join(en) + tail;
+  }
+  return s;
+}
+const ATTRS = ["title", "placeholder", "aria-label"];
+const leaveAlone = (el) => !el || el.closest?.('[translate="no"], pre, textarea, script, style');
+function translateTree(root) {
+  if (!words || !root) return;
+  if (root.nodeType === 3) { if (!leaveAlone(root.parentElement)) { const t = tr(root.data); if (t !== root.data) root.data = t; } return; }
+  if (root.nodeType !== 1 || leaveAlone(root)) return;
+  for (const el of [root, ...root.querySelectorAll("*")]) {
+    if (leaveAlone(el)) continue;
+    for (const a of ATTRS) { const v = el.getAttribute(a); if (v && HAN.test(v)) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } }
+  }
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!HAN.test(n.data) || leaveAlone(n.parentElement)) continue;
+    const t = tr(n.data);
+    if (t !== n.data) n.data = t;
+  }
+}
+// Everything shown later (each render, dialogs, messages) is translated as it appears.
+function watchWords() {
+  if (!words) return;
+  translateTree(document.documentElement);
+  new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === "childList") m.addedNodes.forEach(translateTree);
+      else if (m.type === "characterData") translateTree(m.target);
+      else if (m.type === "attributes" && m.target.nodeType === 1 && !leaveAlone(m.target)) { const v = m.target.getAttribute(m.attributeName); if (v && HAN.test(v)) { const t = tr(v); if (t !== v) m.target.setAttribute(m.attributeName, t); } }
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}
+function langButton() {
+  const next = LANGS.find(([k]) => k !== lang);
+  $("lang").textContent = `🌐 ${next[1]}`;
+  $("lang").setAttribute("translate", "no");
+  $("lang").title = lang === "en" ? "切換到中文" : "Switch to English";
+}
+
+// Which way of working the page is about: Herdr panes, or headless runs in the background. The office, the queue and
+// new tasks show only that side; the other side is one line saying how many it has.
+let workMode = localStorage.getItem("workMode") === "headless" ? "headless" : "herdr";
+const setMode = (m) => { workMode = m; localStorage.setItem("workMode", m); render(); };
+const isHeadlessNeed = (n) => Boolean(n.headless);
+function modeSwitch() {
+  return h("div", { class: "col", style: "gap: 2px; align-items: flex-end" },
+    h("div", { class: "seg mode", role: "group", "aria-label": "工作模式" },
+      h("button", { type: "button", "aria-pressed": workMode === "herdr" ? "true" : "false", onclick: () => setMode("herdr") }, "Herdr 模式"),
+      h("button", { type: "button", "aria-pressed": workMode === "headless" ? "true" : "false", onclick: () => setMode("headless") }, "headless 模式")),
+    h("span", { class: "faint small" }, workMode === "herdr" ? "pane 裏的 session：看得到、可接手" : "背景執行，不開 pane"));
+}
+// One line about the side not shown, when it has anything.
+function otherSide({ runs = 0, needs = 0, queued = 0 }) {
+  if (!runs && !needs && !queued) return null;
+  const other = workMode === "herdr" ? "headless" : "Herdr";
+  const bits = [runs ? `${runs} 個${workMode === "herdr" ? "背景執行" : " session"}` : null, needs ? `${needs} 項等你處理` : null, queued ? `${queued} 個待派` : null].filter(Boolean).join("、");
+  return h("p", { class: `small other-side${needs ? " alert" : ""}` }, `${other} 模式有 ${bits}。`, h("button", { type: "button", class: "link", onclick: () => setMode(workMode === "herdr" ? "headless" : "herdr") }, `切換到 ${other} 模式`));
+}
+
+async function api(method, path, body) {
+  const res = await fetch(path, { method, headers: { "X-Office-Token": TOKEN, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+function say(text) { $("banner").hidden = !text; $("banner").textContent = text || ""; }
+async function act(fn) {
+  try { say(""); const r = await fn(); if (r?.view) S = r.view; else if (r?.rooms) S = r; say([...(r?.errors ?? []), ...(r?.notes ?? [])].join("\n")); render(); return r ?? true; }
+  catch (e) { say(e.message); return null; }
+}
+function show(name) { view = name; render(); window.scrollTo(0, 0); }
+const repoName = (id) => S.repos.find((r) => r.id === id)?.name ?? id;
+const roleName = (id) => S.roles.find((r) => r.id === id)?.name ?? id;
+const toolName = (id) => S.tools.find((t) => t.value === id)?.label ?? id;
+const workers = () => S.roles.filter((r) => r.worker);
+
+const WORK = { queued: "等候", dispatched: "進行中", delivered: "主管驗收中", accepted: "已收貨", escalated: "等你決定", lost: "派出失敗", cancelled: "已取消", closed: "pane 已關閉" };
+// What a task used, e.g. "1.2k 輸入・85k 快取・3.4k 輸出".
+const kTok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const usedText = (u) => (u ? `${kTok(u.input)} 輸入・${kTok(u.cached)} 快取・${kTok(u.output)} 輸出` : "");
+const workLabel = (w) => (w.status === "queued" ? (w.waitingFor.length ? `等 ${w.waitingFor.join("、")} 收貨` : "即將派出") : WORK[w.status] ?? w.status);
+
+// ---- trust ----
+// A tool stops at a prompt the first time it opens in a folder it does not trust. Only the user may answer it, so
+// the office shows what is untrusted and opens the tool there on request; it never answers for the user.
+const TRUST = { trusted: "已信任", untrusted: "未信任", unknown: "不明", none: "不用確認" };
+function trustRow(trust, repoId) {
+  const entries = Object.entries(trust ?? {});
+  if (!entries.length) return null;
+  return h("div", { class: "row small", style: "gap: 6px 12px" }, entries.map(([tool, st]) => h("span", { class: "row", style: "gap: 6px" },
+    h("span", { class: "chip", style: st === "untrusted" ? "background: var(--warn-bg); color: var(--warn)" : "" }, `${toolName(tool)}：${TRUST[st]}`),
+    st === "untrusted" ? h("button", { type: "button", class: "link", onclick: () => act(() => api("POST", "/api/trust", { repoId, tool })) }, "現在確認") : null)));
+}
+// What a meeting with these departments would need trusted, using the chair's and the heads' providers.
+function untrustedFor(repoIds) {
+  const host = S.roles.find((r) => r.id === "host"), head = S.roles.find((r) => r.id === "head");
+  const out = [];
+  if (S.home.trust[host.tool] === "untrusted") out.push({ repoId: "home", tool: host.tool, name: "主持（辦公室資料夾）" });
+  for (const id of repoIds) {
+    const room = S.rooms.find((r) => r.id === id);
+    const tool = room.tools.includes(head.tool) ? head.tool : room.tools[0];
+    if (room.trust[tool] === "untrusted") out.push({ repoId: id, tool, name: `${room.name}主管` });
+  }
+  return out;
+}
+
+// ---- office ----
+const TOOL_INITIAL = { claude: "C", codex: "X", grok: "G", antigravity: "A" };
+const toolKey = (t) => Object.keys(TOOL_INITIAL).find((k) => k === t || toolName(k) === t) ?? "";
+const badge = (tool, extra = "") => { const k = toolKey(tool); return h("span", { class: `badge ${k} ${extra}`, title: toolName(k) || tool, "aria-hidden": "true" }, TOOL_INITIAL[k] ?? "?"); };
+// A session with no task shows the folder or shell it sits in as its title, which tells the user nothing.
+const looksLikePath = (t) => !t || /^[a-z]:[\\/]|^\/|\.exe$|^(pwsh|powershell|bash|cmd)$/i.test(t.trim());
+
+// Pixel sprites, drawn as SVG rectangles on a 1-unit grid. Each tool wears its own colour; hair and skin vary by
+// name so two sessions of one tool still look like two people.
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svg(w, h, scale, rects, cls) {
+  const e = document.createElementNS(SVG_NS, "svg");
+  e.setAttribute("width", w * scale); e.setAttribute("height", h * scale); e.setAttribute("viewBox", `0 0 ${w} ${h}`); e.setAttribute("aria-hidden", "true");
+  if (cls) e.setAttribute("class", cls);
+  for (const [x, y, rw, rh, fill] of rects) { const r = document.createElementNS(SVG_NS, "rect"); r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", rw); r.setAttribute("height", rh); r.setAttribute("fill", fill); e.append(r); }
+  return e;
+}
+const SHIRT = { claude: "#D9774E", codex: "#3A3F4B", grok: "#7C6CF2", antigravity: "#3D8BFF" };
+const HAIRS = ["#2B1D14", "#5A3A22", "#C9A15A", "#1C1C1C", "#8E4A2B", "#D8D3C8"];
+const SKINS = ["#F2C9A0", "#D9A577", "#A8714A", "#7A4E30"];
+const hash = (t) => [...String(t)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+function person(tool, seed, { lead = false } = {}) {
+  const n = hash(seed), hair = HAIRS[n % HAIRS.length], skin = SKINS[(n >> 3) % SKINS.length], shirt = SHIRT[toolKey(tool)] ?? "#7A8297", dark = "#00000055";
+  return svg(12, 16, 3, [
+    [3, 0, 6, 2, hair], [2, 1, 8, 2, hair], [2, 3, 1, 2, hair], [9, 3, 1, 2, hair],
+    [3, 3, 6, 4, skin], [4, 4, 1, 1, "#1B1B1B"], [7, 4, 1, 1, "#1B1B1B"], [5, 6, 2, 1, "#B8746A"],
+    [2, 7, 8, 5, shirt], [1, 8, 1, 3, shirt], [10, 8, 1, 3, shirt], [1, 11, 1, 1, skin], [10, 11, 1, 1, skin],
+    ...(lead ? [[5, 7, 2, 4, "#F3E7B5"], [5, 8, 2, 1, "#C9302C"]] : [[5, 7, 2, 1, dark]]),
+    [3, 12, 6, 2, "#2E3442"], [3, 14, 2, 2, "#1D212B"], [7, 14, 2, 2, "#1D212B"],
+  ], "who-sprite");
+}
+function deskArt(on) {
+  return svg(28, 12, 3, [
+    [9, 0, 10, 7, "#1D2230"], [10, 1, 8, 5, on ? "#7CF2A9" : "#3A4256"], ...(on ? [[11, 2, 4, 1, "#1D5A38"], [11, 4, 5, 1, "#1D5A38"]] : []),
+    [13, 7, 2, 1, "#1D2230"], [0, 8, 28, 2, "#B07A45"], [0, 10, 28, 2, "#7E5530"], [1, 10, 2, 2, "#5C3D22"], [25, 10, 2, 2, "#5C3D22"],
+  ]);
+}
+const plant = () => svg(8, 12, 3, [[3, 0, 2, 2, "#3E9B4F"], [1, 2, 6, 3, "#3E9B4F"], [2, 5, 4, 2, "#2F7A3D"], [2, 7, 4, 5, "#B5653A"], [1, 7, 6, 1, "#8C4A27"]]);
+const shelf = () => svg(14, 12, 3, [[0, 0, 14, 12, "#6B4524"], [1, 1, 12, 4, "#3A2614"], [1, 6, 12, 5, "#3A2614"], [2, 1, 2, 4, "#C94A4A"], [4, 2, 2, 3, "#4A8AC9"], [7, 1, 2, 4, "#E2B84A"], [2, 7, 3, 4, "#5DAA6A"], [6, 8, 2, 3, "#9B6BD6"], [9, 7, 3, 4, "#D27A3E"]]);
+const board = () => svg(18, 10, 3, [[0, 0, 18, 10, "#E9EEF5"], [0, 0, 18, 1, "#8D96A8"], [2, 2, 6, 1, "#D24B4B"], [2, 4, 10, 1, "#4B6BD2"], [2, 6, 8, 1, "#4BA36B"], [12, 2, 4, 5, "#F1D36B"]]);
+const clock = () => svg(8, 8, 3, [[2, 0, 4, 8, "#F3F1E8"], [0, 2, 8, 4, "#F3F1E8"], [1, 1, 6, 6, "#F3F1E8"], [3, 2, 1, 3, "#1B1B1B"], [4, 4, 2, 1, "#1B1B1B"]]);
+const sofa = () => svg(30, 12, 3, [[0, 3, 30, 6, "#4F6FB8"], [0, 0, 30, 4, "#3E5A99"], [0, 3, 3, 9, "#3E5A99"], [27, 3, 3, 9, "#3E5A99"], [3, 9, 24, 1, "#2F477A"]]);
+const FLOORS = ["#8A6A45", "#9C5B3C", "#5F7F92", "#6E7F4E", "#8B6E8E", "#7C7466"];
+
+// One person in the pixel office: who, which tool, and a bubble with what they are doing.
+function spot(a, { lead = false } = {}) {
+  const idle = !a.task && !a.resident && looksLikePath(a.title);
+  const bubble = a.status === "blocked" ? h("span", { class: "bubble alert" }, "！在等你確認")
+    : a.status === "working" ? h("span", { class: "bubble" }, a.title && !idle ? a.title : "工作中…")
+    : a.taskStatus === "delivered" ? h("span", { class: "bubble done" }, "已交回，等主管驗收")
+    : a.status === "done" && a.task ? h("span", { class: "bubble done" }, "做完了") : null;
+  const label = `${a.role || toolName(toolKey(a.tool)) || a.tool}（${toolName(toolKey(a.tool)) || a.tool}），${a.label}${a.title && !idle ? `：${a.title}` : ""}`;
+  return h("button", { type: "button", class: `spot ${a.status}`, title: `${label}\n${a.pane}`, "aria-label": label, onclick: () => openPerson(a) },
+    bubble, h("span", { class: "name" }, h("span", { class: `tool badge ${toolKey(a.tool)}`, style: "width: 14px; height: 14px; border-radius: 3px; font-size: 10px" }, TOOL_INITIAL[toolKey(a.tool)] ?? "?"), a.resident ? `★ ${a.role}` : a.role || toolName(toolKey(a.tool)) || a.tool),
+    lzOn() ? lzStation(a, { lead }) : [person(a.tool, a.pane + (a.name ?? ""), { lead }), deskArt(a.status === "working" || a.status === "blocked")]);
+}
+function emptyDesk(w) {
+  return h("div", { class: "spot empty", title: `${w.id} ${w.title}：${workLabel(w)}` },
+    h("span", { class: "name" }, `${roleName(w.role)}・${workLabel(w)}`), lzOn() ? h("span", { class: "station" }, lzPiece("desk", "desk")) : [svg(12, 16, 3, []), deskArt(false)]);
+}
+// What one person is doing, with the ways to act on it.
+function openPerson(a) {
+  const idle = !a.task && !a.resident && looksLikePath(a.title);
+  put($("result-body"),
+    h("div", { class: "row", style: "gap: 12px" }, badge(a.tool), h("div", { class: "col", style: "gap: 0" },
+      h("h2", { id: "result-title", class: "big" }, a.resident ? a.role : a.role || toolName(toolKey(a.tool)) || a.tool),
+      h("span", { class: "muted small" }, [toolName(toolKey(a.tool)) || a.tool, a.name, a.headless ? "headless" : a.pane].filter(Boolean).join("・")))),
+    h("div", { class: "row", style: "gap: 10px" }, h("span", { class: `state ${a.status}` }, a.label), a.minutes != null ? h("span", { class: "faint small" }, `已 ${span(a.minutes)}`) : null,
+      a.context ? h("span", { class: "faint small" }, `對話用了 ${a.context.tokens.toLocaleString()} token${a.context.window ? ` / ${a.context.window.toLocaleString()}` : ""}`) : null),
+    h("p", {}, a.task ? h("strong", {}, `${a.task}　`) : null, idle ? "閒置，可以接新任務。" : a.title || "（沒有標題）"),
+    a.taskUsed ? h("p", { class: "muted small" }, `這個任務用了：${usedText(a.taskUsed)}`) : null,
+    h("div", { class: "row end" },
+      h("button", { type: "button", onclick: () => $("result-dialog").close() }, "關閉"),
+      a.headless ? [
+        a.status === "working" ? h("button", { type: "button", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${a.task}/stop`, { run: a.run }))) $("result-dialog").close(); } }, "停止") : null,
+        h("button", { type: "button", class: "primary", onclick: () => openResult({ task: a.task, kind: a.status === "blocked" ? "failed" : a.status === "working" ? "view" : "accept" }) }, "看輸出"),
+      ] : h("button", { type: "button", class: a.status === "blocked" ? "warn" : "primary", onclick: async () => { await act(() => api("POST", "/api/focus", { pane: a.pane })); $("result-dialog").close(); } }, a.status === "blocked" ? "前往處理" : "在 Herdr 打開")));
+  $("result-dialog").showModal();
+}
+function pixelOffice() {
+  const order = S.roles.map((r) => r.name);
+  // Seats follow the structure: the head at the front, then one row per role in the roles' order, then the sessions
+  // the user opened without a role, then desks waiting for a task.
+  const teams = (agents, waiting) => {
+    const lead = agents.filter((a) => a.resident), staff = agents.filter((a) => !a.resident);
+    const byRole = order.map((name) => [name, staff.filter((a) => a.role === name)]).filter(([, l]) => l.length);
+    const own = staff.filter((a) => !order.includes(a.role));
+    const team = (label, people, cls = "") => h("div", { class: `team ${cls}` }, h("span", { class: "team-label" }, label), h("div", { class: "desks" }, people));
+    return [
+      lead.length ? team("主管", lead.map((a) => spot(a, { lead: true })), "lead") : null,
+      ...byRole.map(([name, l]) => team(`${name}（${l.length}）`, l.map((a) => spot(a)))),
+      own.length ? team(`其他 session（${own.length}）`, own.map((a) => spot(a))) : null,
+      waiting.length ? team(`等候派出（${waiting.length}）`, waiting.map(emptyDesk)) : null,
+    ];
+  };
+  const room = ({ id, label, sign, actions, people, empty, own }) => {
+    const d = decor(id, own);
+    const closed = closedRooms.has(id);
+    const working = people.agents.filter((a) => a.status === "working").length, blocked = people.agents.filter((a) => a.status === "blocked").length;
+    return h("section", { class: `room${lzOn() ? " lz-room" : ""}${closed ? " closed" : ""}`, style: `--floor: ${d.floor}`, "aria-label": label },
+      h("div", { class: "sign" }, h("span", { class: "row", style: "gap: 6px" },
+          h("button", { type: "button", "aria-expanded": closed ? "false" : "true", "aria-label": `${closed ? "展開" : "收起"}${label}`, onclick: () => toggleRoom(id) }, closed ? "▸" : "▾"), sign),
+        h("span", { class: "row", style: "gap: 4px" }, actions)),
+      h("div", { class: "summary" }, `${people.agents.length} 人`, working ? `・${working} 人工作中` : "", blocked ? `・${blocked} 人在等你確認` : "", people.waiting.length ? `・${people.waiting.length} 個任務等候` : ""),
+      d.wall,
+      teams(people.agents, people.waiting),
+      !people.agents.length && !people.waiting.length ? h("p", { class: "pixel-hint", style: "padding: 18px 12px; color: #F3F1E8cc" }, empty) : null,
+      h("span", { style: "flex: 1" }),
+      d.lounge);
+  };
+  const rooms = S.rooms.map((r, i) => {
+    const untrusted = Object.entries(r.trust ?? {}).filter(([, st]) => st === "untrusted").map(([t]) => toolName(t));
+    return room({ id: `repo-${r.id}`, label: `${r.name} 部門`,
+      sign: h("span", { title: r.path }, `${r.name}${r.tags.length ? `　#${r.tags.join(" #")}` : ""}${untrusted.length ? `　⚠ ${untrusted.join("、")} 未信任` : ""}`),
+      actions: [h("button", { type: "button", onclick: () => openTask([r.id]) }, "＋任務"), h("button", { type: "button", onclick: () => { deptRepo = r.id; show("dept"); } }, "安排"), h("button", { type: "button", "aria-label": `${r.name} 的設定`, onclick: () => openRepo(r) }, "設定")],
+      people: { agents: r.agents, waiting: S.work.filter((w) => w.repoId === r.id && w.status === "queued") },
+      empty: "這間房現在沒有人。按「＋任務」派人進來。",
+      own: { floor: FLOORS[i % FLOORS.length], wall: [i % 2 ? board() : shelf(), clock(), i % 2 ? shelf() : board()], lounge: [plant(), h("span", { style: "flex: 1" }), i % 3 === 0 ? sofa() : plant()] } });
+  });
+  const host = S.host ? room({ id: "meeting-room", label: "會議室", sign: "會議室", actions: [h("button", { type: "button", onclick: () => show("meeting") }, "進入")],
+    people: { agents: [{ ...S.host, role: "主持", resident: true, host: true }], waiting: [] }, empty: "",
+    own: { floor: "#5A6378", wall: [board(), clock()], lounge: [plant(), h("span", { style: "flex: 1" }), plant()] } }) : null;
+  const outside = S.outside.length ? room({ id: "corridor", label: "走廊・未加入的資料夾", sign: "走廊・未加入的資料夾", actions: [],
+    people: { agents: S.outside.flatMap((g) => g.agents.map((a) => ({ ...a, role: a.role || "" }))), waiting: [] }, empty: "",
+    own: { floor: "#4B5060", wall: [], lounge: [] } }) : null;
+  return h("div", { class: "pixel" }, host, rooms, outside);
+}
+let officeMode = localStorage.getItem("officeMode") ?? "pixel";
+
+// ---- LimeZu art, when the user has the packs (data/assets.json) ----
+// Modern Office singles are 64x96 canvases; each entry is [number, x, y, width, height] of the drawn part.
+const LZ_OFFICE = "/assets/limezu/Modern_Office_Revamped_v1.2/4_Modern_Office_singles/32x32/Modern_Office_Singles_32x32_";
+const LZ_CHAR = "/assets/limezu/moderninteriors-win/2_Characters/Character_Generator/0_Premade_Characters/32x32/Premade_Character_32x32_";
+const LZ = {
+  desk: [299, 0, 32, 64, 38], screen: [133, 0, 68, 32, 28], plant: [98, 0, 20, 32, 56], plant2: [99, 0, 40, 32, 36], plant3: [100, 4, 24, 24, 52],
+  board: [172, 2, 46, 60, 46], board2: [171, 2, 46, 60, 46], cooler: [173, 2, 16, 28, 60], vending: [175, 10, 10, 46, 68], cabinet: [174, 16, 32, 36, 46],
+  armchair: [196, 0, 44, 32, 36], sofa: [200, 2, 40, 62, 48],
+  board3: [170, 2, 46, 60, 46], vending2: [176, 10, 10, 46, 68], armchair2: [197, 0, 44, 32, 36], armchair3: [198, 0, 44, 32, 36], armchair4: [199, 0, 44, 32, 36],
+};
+// Each room is furnished at random, but from its own seed, so it looks the same on every refresh.
+const WALL_POOL = ["board", "board2", "board3", "cabinet", "cooler", "vending", "vending2", "plant3"];
+const LOUNGE_POOL = ["plant", "plant2", "plant3", "sofa", "armchair", "armchair2", "armchair3", "armchair4", "cooler"];
+const FLOOR_POOL = ["#8A6A45", "#9C5B3C", "#5F7F92", "#6E7F4E", "#8B6E8E", "#7C7466", "#6A5D8C", "#8F7A52"];
+function seeded(seed) { let x = hash(seed) || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; }; }
+function furnish(seed) {
+  const rnd = seeded(seed);
+  const pick = (pool, n) => { const left = [...pool], out = []; while (out.length < n && left.length) out.push(left.splice(Math.floor(rnd() * left.length), 1)[0]); return out; };
+  return { floor: FLOOR_POOL[Math.floor(rnd() * FLOOR_POOL.length)], wall: pick(WALL_POOL, 2 + Math.floor(rnd() * 3)), lounge: pick(LOUNGE_POOL, 2 + Math.floor(rnd() * 3)), split: 1 + Math.floor(rnd() * 2) };
+}
+function decor(seed, own) {
+  if (!lzOn()) return { floor: own.floor, wall: h("div", { class: "wall" }, own.wall), lounge: h("div", { class: "lounge" }, own.lounge) };
+  const f = furnish(seed);
+  const wall = f.wall.map((n) => lzPiece(n, "", 1.5)), lounge = f.lounge.map((n) => lzPiece(n));
+  return { floor: f.floor, wall: h("div", { class: "wall" }, wall.slice(0, f.split), h("span", { style: "flex: 1" }), wall.slice(f.split)), lounge: h("div", { class: "lounge" }, lounge.slice(0, 1), h("span", { style: "flex: 1" }), lounge.slice(1)) };
+}
+const closedRooms = new Set(JSON.parse(localStorage.getItem("closedRooms") ?? "[]"));
+function toggleRoom(id) { closedRooms.has(id) ? closedRooms.delete(id) : closedRooms.add(id); localStorage.setItem("closedRooms", JSON.stringify([...closedRooms])); renderOffice(); }
+const lzOn = () => Boolean(S.assets?.limezu);
+function lzPiece(name, cls = "", scale = 2) {
+  const [n, x, y, w, hh] = LZ[name];
+  return h("span", { class: `lz ${cls}`, "aria-hidden": "true", style: `width: ${w * scale}px; height: ${hh * scale}px; background-image: url("${LZ_OFFICE}${n}.png"); background-size: ${64 * scale}px ${96 * scale}px; background-position: -${x * scale}px -${y * scale}px` });
+}
+// The premade characters: 20 people, each sheet 56 frames of 32x64 per row. Rows used: 1 standing (frames 6-11 seen
+// from behind, 18-23 facing us), 6 on the phone (frames 4-9), 7 reading (frames 0-5). The person drawn is chosen
+// from the session, so it stays the same person while the session lives.
+const LZ_MOVES = { working: [1, 6], idle: [1, 18], blocked: [6, 4], reading: [7, 0], right: [1, 0], up: [1, 6], down: [1, 18] };
+// The character a person is drawn as: their role's own character, so each role always looks the same; a session with no
+// role (one the user opened) gets one of the characters no role uses, the same one while the session lives.
+function avatarOf(a) {
+  const id = a.host ? "host" : a.resident ? "head" : S.roles.find((r) => r.name === a.role)?.id;
+  const role = id && S.roles.find((r) => r.id === id);
+  if (role?.avatar) return role.avatar;
+  const free = Array.from({ length: 20 }, (_, i) => i + 1).filter((n) => !S.roles.some((r) => r.avatar === n));
+  return free.length ? free[hash(a.pane + (a.name ?? "")) % free.length] : (hash(a.pane) % 20) + 1;
+}
+const charSheet = (n) => `${LZ_CHAR}${String(n).padStart(2, "0")}.png`;
+function lzBody(avatar, move, scale = 2) {
+  const n = String(avatar).padStart(2, "0");
+  const [row, first] = LZ_MOVES[move];
+  const top = 20; // the drawn part of each 64-pixel frame starts 20 pixels down
+  return h("span", { class: "lz body", "aria-hidden": "true", style: [`width: ${32 * scale}px`, `height: ${(64 - top) * scale}px`, `background-image: url("${LZ_CHAR}${n}.png")`,
+    `background-size: ${1792 * scale}px ${1312 * scale}px`, `--x0: -${first * 32 * scale}px`, `--x1: -${(first + 6) * 32 * scale}px`, `--y: -${(row * 64 + top) * scale}px`,
+    `background-position: -${first * 32 * scale}px -${(row * 64 + top) * scale}px`, move === "working" ? "--speed: .7s" : "--speed: 1.2s"].join("; ") });
+}
+function lzStation(a, { lead = false } = {}) {
+  const move = a.status === "working" ? "working" : a.status === "blocked" ? "blocked" : lead ? "reading" : "idle";
+  return h("span", { class: "station" }, lzPiece("desk", "desk"), lzPiece("screen", "screen"), lzBody(avatarOf(a), move));
+}
+
+function desk(a) {
+  const label = a.taskStatus === "delivered" ? "已交回" : a.taskStatus === "escalated" ? "等你決定" : a.label;
+  const idle = !a.task && !a.resident && looksLikePath(a.title);
+  return h("div", { class: `desk${a.attention ? " attention" : ""}`, title: `${a.pane}${a.name ? `　${a.name}` : ""}` },
+    badge(a.tool),
+    h("div", { class: "who" }, h("b", {}, a.role || toolName(toolKey(a.tool)) || a.tool), h("span", {}, a.role ? toolName(toolKey(a.tool)) || a.tool : a.resident ? "常駐" : "你自己開的")),
+    h("div", { class: `what${idle ? " idle" : ""}`, title: a.title || "" }, a.task ? h("span", { class: "faint" }, `${a.task}　`) : null, idle ? "閒置，可接新任務" : a.title || "（沒有標題）"),
+    h("div", { class: "meta" },
+      a.context ? h("span", { class: "faint small", title: `${a.context.model ?? ""}：目前對話用了 ${a.context.tokens.toLocaleString()} token${a.context.window ? `，上限 ${a.context.window.toLocaleString()}` : ""}` }, `${Math.round(a.context.tokens / 1000)}k${a.context.window ? `/${Math.round(a.context.window / 1000)}k` : ""}`) : null,
+      a.minutes != null && !a.resident ? h("span", { class: "faint small" }, span(a.minutes)) : null,
+      h("span", { class: `state ${a.status}` }, label)));
+}
+function needItem(n) {
+  const head = { lost: `「${n.title}」派出後工具沒有啟動（可能未登入或啟動失敗）`, trust: `第一次在這個資料夾開 ${n.who}，要你確認是否信任：${n.title}`, confirm: `${n.who} 在等你確認`, accept: `「${n.title}」已完成，等你驗收`, question: `主持在問你：${n.title}`, escalated: `「${n.title}」被主管退回了兩次，需要你決定`, stuck: `會議卡住了：${n.title}`, failed: `「${n.title}」headless 執行失敗${n.reason ? `：${n.reason}` : ""}`, quota: `「${n.title}」暫未派出：${n.who.replace(/^.*（|）$/g, "")} 的${n.window}額度只剩 ${n.remaining}%` }[n.kind];
+  const sub = [n.repo, n.kind === "trust" ? "每個資料夾只需確認一次" : n.kind === "confirm" ? n.title : n.kind === "accept" || n.kind === "escalated" ? n.who : null, n.used ? `用了 ${usedText(n.used)}` : null, n.minutes == null ? null : `已 ${span(n.minutes)}`].filter(Boolean).join("　");
+  const button = n.kind === "confirm" || n.kind === "trust" ? h("button", { type: "button", class: "warn", onclick: () => act(() => api("POST", "/api/focus", { pane: n.pane })) }, "前往處理")
+    : n.kind === "failed" ? h("button", { type: "button", class: "warn", onclick: () => openResult(n) }, "看輸出")
+    : n.kind === "quota" ? h("button", { type: "button", class: "warn", onclick: () => act(() => api("POST", `/api/tasks/${n.task}/send-anyway`, { at: n.at })) }, "照樣派出")
+    : n.kind === "lost" ? h("div", { class: "row" },
+        h("button", { type: "button", onclick: () => act(() => api("POST", `/api/tasks/${n.task}/dismiss`)) }, "移除"),
+        h("button", { type: "button", class: "warn", onclick: () => act(() => api("POST", `/api/tasks/${n.task}/resend`)) }, "重新派出"))
+    : n.kind === "accept" ? h("div", { class: "row", style: "gap: 6px" },
+        h("button", { type: "button", class: "ok", title: "完成了，驗收", "aria-label": `通過：${n.title}`, onclick: () => act(() => api("POST", `/api/tasks/${n.task}/accept`, n.headless ? { run: n.run } : undefined)) }, "✓ 通過"),
+        h("button", { type: "button", class: "no", title: "還沒完成：寫下還差甚麼，送回同一個 session 接着做", "aria-label": `未完成：${n.title}`, "aria-expanded": follow.has(n.task) ? "true" : "false", onclick: () => { follow.has(n.task) ? follow.delete(n.task) : follow.set(n.task, ""); renderOffice(); } }, "✗ 未完成"),
+        h("button", { type: "button", class: "ghost", onclick: () => openResult(n) }, "查看"))
+    : n.kind === "escalated" ? h("button", { type: "button", class: "warn", onclick: () => openResult(n) }, "查看並決定")
+    : h("button", { type: "button", class: "warn", onclick: () => { meetingId = n.meeting; show("meeting"); } }, n.kind === "question" ? "到會議回答" : "進入會議");
+  const main = h("div", { class: "row between" }, h("div", { class: "col", style: "gap: 2px; min-width: 0" }, h("strong", {}, head), h("span", { class: "muted small" }, [sub, n.rounds ? `已接着做 ${n.rounds} 次` : null].filter(Boolean).join("　"))), button);
+  if (n.kind !== "accept") return h("div", { class: "item" }, main);
+  // What it last said, so it can be judged here; a pane's is read on request (it costs a read of the pane).
+  const said = n.reply ?? peek.get(n.task);
+  return h("div", { class: "item col", style: "gap: 8px" }, main,
+    said ? h("p", { class: "reply small", translate: "no" }, said)
+      : h("button", { type: "button", class: "link small", style: "align-self: flex-start", onclick: async () => { try { const r = await api("GET", `/api/tasks/${n.task}/result`); peek.set(n.task, String(r.result ?? "").trim().split("\n").slice(-8).join("\n") || "（沒有內容）"); } catch (e) { peek.set(n.task, e.message); } renderOffice(); } }, "看它最後說了甚麼"),
+    follow.has(n.task) ? followBox(n) : null);
+}
+// Not finished: what is still missing, sent back to the same session. Kept while typed, through the page's refreshes.
+const follow = new Map(); // task id -> the note being written
+const peek = new Map();   // task id -> the end of what its pane shows, read on request
+function followBox(n) {
+  const id = `follow-${n.task}`;
+  const send = async () => {
+    const note = follow.get(n.task)?.trim();
+    if (!note) return say("先寫下還差甚麼。");
+    if (await act(() => api("POST", `/api/tasks/${n.task}/followup`, { note, run: n.run ?? undefined }))) { follow.delete(n.task); peek.delete(n.task); renderOffice(); }
+  };
+  return h("div", { class: "col", style: "gap: 6px" },
+    h("label", { for: id, class: "small" }, h("strong", {}, "還差甚麼？"), h("span", { class: "muted" }, n.headless ? "（會用同一個 session 再跑一次 headless，它記得剛才做過甚麼）" : "（會送到同一個 pane，它記得剛才做過甚麼）")),
+    h("textarea", { id, rows: 2, placeholder: "例如：測試還沒跑；README 也要更新", oninput: (e) => follow.set(n.task, e.target.value) }, follow.get(n.task) ?? ""),
+    h("div", { class: "row", style: "gap: 6px" },
+      h("button", { type: "button", class: "primary sm", onclick: send }, "送回去接着做"),
+      h("button", { type: "button", class: "sm ghost", onclick: () => { follow.delete(n.task); renderOffice(); } }, "取消")));
+}
+// Headless runs, apart from the rooms: they have no pane and no session, only the tool's program in the background.
+function backgroundRuns() {
+  const list = S.background ?? [];
+  return h("section", { class: "card background", "aria-labelledby": "bg-h" },
+    h("div", { class: "row between" }, h("h2", { id: "bg-h" }, `背景執行（headless）${list.length ? `・${list.length}` : ""}`), h("span", { class: "muted small" }, "沒有 pane；可以看輸出、停止，停下後可在 Herdr 接手")),
+    !list.length ? h("p", { class: "muted small" }, "現在沒有 headless 任務。在 headless 模式開任務，就會出現在這裏。")
+    : list.map((a) => h("div", { class: "item row between" },
+      h("div", { class: "col", style: "gap: 2px" },
+        h("span", { class: "row", style: "gap: 8px" }, h("span", { class: `state ${a.status}` }, a.label), h("strong", {}, `${a.task}　${a.title}`)),
+        h("span", { class: "muted small" }, [a.repo, a.role, a.tool, ACCESS_LABEL[a.access] ?? a.access, a.minutes != null ? `已 ${span(a.minutes)}` : null, a.taskUsed ? usedText(a.taskUsed) : null, a.takenOver ? `已在 ${a.takenOver} 接手` : null].filter(Boolean).join("・"))),
+      h("div", { class: "row", style: "gap: 6px" },
+        a.status === "working" ? h("button", { type: "button", class: "sm", onclick: () => act(() => api("POST", `/api/tasks/${a.task}/stop`, { run: a.run })) }, "停止") : null,
+        h("button", { type: "button", class: `sm${a.status === "working" ? "" : " primary"}`, onclick: () => openResult({ task: a.task, kind: a.status === "blocked" ? "failed" : a.status === "working" ? "view" : "accept" }) }, a.status === "working" ? "看輸出" : a.status === "blocked" ? "看錯誤" : "看結果並驗收")))));
+}
+function renderOffice() {
+  const herdr = workMode === "herdr";
+  const main = [], rail = [];
+  const stat = (n, label, alert) => h("div", { class: `stat${alert && n ? " alert" : ""}` }, h("b", {}, String(n)), h("span", { class: "muted small" }, label));
+  // Only this mode's side: what needs you, the numbers, and the line about the other side.
+  const needs = S.needsYou.filter((n) => isHeadlessNeed(n) !== herdr);
+  const otherNeeds = S.needsYou.length - needs.length;
+  const runs = S.background ?? [];
+  const sessions = S.rooms.flatMap((r) => r.agents);
+  const queuedHere = S.queue.filter((t) => (t.run === "headless") !== herdr).length;
+  const queuedThere = S.queue.length - queuedHere;
+  const top = herdr
+    ? h("div", { class: "stats" }, stat(needs.length, "等你處理", true), stat(sessions.filter((a) => a.status === "working").length, "工作中"), stat(sessions.filter((a) => a.status === "idle" || a.status === "done").length, "閒置"), stat(queuedHere, "等候派出"))
+    : h("div", { class: "stats" }, stat(needs.length, "等你處理", true), stat(runs.filter((a) => a.status === "working").length, "執行中"), stat(runs.filter((a) => a.status !== "working").length, "已停下"), stat(queuedHere, "等候派出"));
+  const other = otherSide({ runs: herdr ? runs.length : sessions.length, needs: otherNeeds, queued: queuedThere });
+
+  if (needs.length) main.push(h("section", { class: "needs", "aria-labelledby": "needs-h" },
+    h("div", { class: "row between" }, h("h2", { id: "needs-h" }, `等你處理（${needs.length}）`), herdr ? h("span", { class: "small" }, "會議的任務由主管驗收，不會列在這裏") : null),
+    needs.map(needItem)));
+  main.push(trustCard());
+  if (!S.rooms.length) main.push(h("div", { class: "card" }, h("h2", {}, "還沒有 repo"), h("p", { class: "muted" }, "先加入一個 repo，它就是一個部門。之後可以開會安排工作，或者直接向它開任務。"), h("div", {}, h("button", { type: "button", class: "primary", onclick: () => openRepo() }, "加入 repo"))));
+
+  rail.push(usageCard());
+  if (!herdr) {
+    // headless: the background runs are the whole office; no rooms, no panes.
+    return put($("view-office"), top, other, h("div", { class: "layout" }, h("div", { class: "col", style: "gap: 16px" }, main, backgroundRuns()), h("div", { class: "rail" }, rail)));
+  }
+
+  for (const r of S.rooms) {
+    const waiting = S.work.filter((w) => w.repoId === r.id && w.status === "queued");
+    const untrusted = Object.entries(r.trust ?? {}).filter(([, st]) => st === "untrusted").map(([t]) => t);
+    const busy = r.agents.filter((a) => a.status === "working").length;
+    main.push(h("article", { class: "card" },
+      h("div", { class: "dept-head" },
+        h("div", { class: "name" }, h("h3", { title: r.path }, r.name), r.tags.map((t) => h("span", { class: "chip" }, t)),
+          h("span", { class: "faint small" }, r.agents.length ? `${r.agents.length} 人${busy ? `，${busy} 人工作中` : ""}` : "沒有人手")),
+        h("div", { class: "row", style: "gap: 6px" },
+          h("button", { type: "button", class: "sm", onclick: () => openTask([r.id]) }, "＋ 任務"),
+          h("button", { type: "button", class: "sm ghost", onclick: () => { deptRepo = r.id; show("dept"); } }, "部門安排"),
+          h("button", { type: "button", class: "sm ghost", "aria-label": `${r.name} 的設定`, onclick: () => openRepo(r) }, "設定"))),
+      untrusted.length ? h("div", { class: "row small", style: "gap: 8px" }, h("span", { class: "chip warn" }, `${untrusted.map(toolName).join("、")} 未信任這個資料夾`), h("button", { type: "button", class: "link", onclick: () => act(() => api("POST", "/api/trust/all")) }, "去確認")) : null,
+      r.agents.length || waiting.length ? h("div", { class: "staff" },
+        r.agents.map(desk),
+        waiting.map((w) => h("div", { class: "desk waiting" }, h("span", { class: "badge queued", "aria-hidden": "true" }, "…"),
+          h("div", { class: "who" }, h("b", {}, roleName(w.role)), h("span", {}, toolName(w.tool))),
+          h("div", { class: "what", title: w.title }, h("span", { class: "faint" }, `${w.id}　`), w.title),
+          h("div", { class: "meta" }, h("span", { class: "state plain" }, workLabel(w)))))) : null));
+  }
+
+  if (S.host) rail.unshift(h("section", { class: "card", "aria-labelledby": "host-h" },
+    h("div", { class: "row between" }, h("h2", { id: "host-h" }, "主持"), h("span", { class: `state ${S.host.status}` }, S.host.label)),
+    h("div", { class: "row", style: "gap: 10px" }, badge(S.host.tool), h("span", {}, S.host.title)),
+    h("div", {}, h("button", { type: "button", class: "sm", onclick: () => show("meeting") }, "進入會議"))));
+  if (S.outside.length) rail.push(h("section", { class: "card", "aria-labelledby": "outside-h" },
+    h("h2", { id: "outside-h" }, "其他資料夾的 session"),
+    h("p", { class: "muted small" }, "在 Herdr 內，但資料夾還沒有加入辦公室。"),
+    S.outside.map((g) => h("div", { class: "row between", style: "gap: 6px" },
+      h("div", { class: "col", style: "gap: 0" }, h("strong", { title: g.path }, g.folder || g.path), h("span", { class: "faint small" }, `${g.agents.length} 個 session`)),
+      h("button", { type: "button", class: "sm", onclick: () => openRepo(null, g.path) }, "加入")))));
+
+  const everyone = [...(S.host ? [{ ...S.host, role: "主持" }] : []), ...sessions, ...S.outside.flatMap((g) => g.agents)];
+  const bar = everyone.length ? h("div", { class: "agent-bar", "aria-label": "所有 Herdr session" }, everyone.map((a) => h("button", { type: "button", class: `agent-pill ${a.status}`, title: a.title || "", onclick: () => openPerson(a) },
+    badge(a.tool), a.role || toolName(toolKey(a.tool)) || a.tool, h("em", {}, a.label)))) : null;
+  const look = h("div", { class: "row between" }, h("h2", {}, "辦公室"),
+    h("div", { class: "seg", role: "group", "aria-label": "顯示方式" }, [["pixel", "像素辦公室"], ["list", "清單"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": officeMode === k ? "true" : "false", onclick: () => { officeMode = k; localStorage.setItem("officeMode", k); renderOffice(); } }, l))));
+  if (officeMode === "pixel") {
+    const needsBox = main.filter((x) => x && x.classList?.contains("needs"));
+    return put($("view-office"), top, other, bar, needsBox, h("div", { class: "layout" }, h("div", { class: "col", style: "gap: 12px" }, look, pixelOffice(), h("p", { class: "pixel-hint" }, "點人物看他在做甚麼、跳到他的 pane。綠色泡泡是工作中，橙色是在等你確認。", lzOn() ? ["　像素素材：LimeZu（", h("a", { href: "https://limezu.itch.io/", target: "_blank", rel: "noopener" }, "limezu.itch.io"), "）"] : null)), h("div", { class: "rail" }, rail.filter((x) => x && !x.getAttribute?.("aria-labelledby")?.startsWith("host")))));
+  }
+  put($("view-office"), top, other, bar, h("div", { class: "layout" }, h("div", { class: "col", style: "gap: 16px" }, look, main), h("div", { class: "rail" }, rail)));
+}
+
+// Every folder and provider still untrusted, with one button that opens them all (as tabs of one workspace).
+function trustCard() {
+  const list = S.untrusted ?? [];
+  if (!list.length) return null;
+  const open = (S.trusting ?? []).length;
+  return h("section", { class: "needs", "aria-labelledby": "trust-h" },
+    h("div", { class: "row between" },
+      h("h2", { id: "trust-h" }, `未信任的資料夾（${list.length}）`),
+      h("button", { type: "button", class: "warn", onclick: () => act(() => api("POST", "/api/trust/all")) }, open ? "再開一次未確認的" : "全部確認")),
+    h("p", { class: "small" }, open
+      ? `已在 Herdr 的「信任確認」workspace 開好 ${open} 個分頁。逐個分頁按信任，確認後分頁會自動關閉，這裏的清單也會減少。`
+      : "這些資料夾第一次用到那個工具時會停下來問你。按「全部確認」會一次過開好，每個只需按一次信任。"),
+    h("div", { class: "row small", style: "gap: 6px 10px" }, list.map((x) => h("span", { class: "chip" }, `${x.name}：${toolName(x.tool)}`))));
+}
+
+// ---- usage ----
+// What each tool reports about its own quota (read once a minute in the background, never using any quota).
+// Claude and Grok are listed as unknown: neither can be read without changing their settings or services.
+function usageCard() {
+  const q = S.usage?.quota ?? [];
+  const when = (ms) => { if (!ms) return "未開始"; const h = Math.round((ms - Date.now()) / 3_600_000); return h >= 48 ? `${Math.round(h / 24)} 日後重設` : h >= 1 ? `${h} 小時後重設` : "1 小時內重設"; };
+  const groups = [...new Set(q.map((r) => r.group))];
+  return h("section", { class: "card", "aria-labelledby": "usage-h" },
+    h("h2", { id: "usage-h" }, "額度剩餘"),
+    q.length ? h("div", { class: "quota" }, groups.map((g) => {
+      const rows = q.filter((r) => r.group === g);
+      const saved = rows.find((r) => r.savedAt)?.savedAt;
+      return h("div", { class: "group" },
+        h("div", { class: "row between", style: "gap: 6px" }, h("strong", { class: "small" }, g), saved ? h("span", { class: "faint small" }, `${span(Math.floor((Date.now() - saved) / 60_000))}前更新`) : null),
+        rows.map((r) => h("div", { class: "line", title: when(r.resetsAt) },
+          h("span", { class: "muted" }, r.window),
+          h("span", { class: `bar${r.remaining < 20 ? " low" : ""}`, role: "img", "aria-label": `剩 ${r.remaining}%` }, h("i", { style: `width: ${r.remaining}%` })),
+          h("b", { style: "text-align: right" }, `${r.remaining}%`))));
+    })) : h("p", { class: "muted small" }, "還沒有用量資料：要有 session 運行過才有。"),
+    h("p", { class: "faint small" }, "用量跟着 session 走：Claude 和 Codex 讀 session 自己寫下的紀錄；Grok 和 Antigravity 只在它們有 session 運行時，向本機的程式問一次（session 出現時、做完一輪後，每 5 分鐘最多一次）。沒有 session 就不讀。滑過一行看重設時間。"));
+}
+
+// ---- add or edit a repo ----
+async function openRepo(repo, path = "") {
+  const editing = Boolean(repo);
+  const tags = new Set(repo?.tags ?? []);
+  const info = h("p", { class: "small muted" });
+  const name = h("input", { type: "text", id: "repo-name", value: repo?.name ?? "" });
+  const pathIn = h("input", { type: "text", id: "repo-path", value: repo?.path ?? path, disabled: editing, placeholder: "例如 E:/work/my-project" });
+  const tagBox = h("div", { class: "row", style: "gap: 8px" });
+  const tagIn = h("input", { type: "text", id: "repo-tag", placeholder: "輸入後按 Enter 加入", style: "flex: 1 1 160px; width: auto" });
+  const drawTags = () => put(tagBox, [...tags].map((t) => h("span", { class: "chip" }, t, h("button", { type: "button", class: "x", "aria-label": `移除 tag ${t}`, onclick: () => { tags.delete(t); drawTags(); } }, "×"))), tagIn);
+  tagIn.addEventListener("keydown", (e) => { if (e.key !== "Enter") return; e.preventDefault(); const t = tagIn.value.trim(); if (t) tags.add(t); tagIn.value = ""; drawTags(); tagIn.focus(); });
+  const tools = S.tools.map((t) => h("label", { class: "check" }, h("input", { type: "checkbox", value: t.value, checked: repo ? repo.tools.includes(t.value) : true }), t.label));
+  const check = async () => {
+    if (!pathIn.value.trim()) return void (info.textContent = "");
+    try {
+      const i = await api("POST", "/api/inspect", { path: pathIn.value });
+      info.textContent = i.exists ? ["已找到這個資料夾", i.branch ? `git 分支：${i.branch}` : "不是 git repo", i.rules.length ? `有 ${i.rules.join("、")}` : null].filter(Boolean).join("　") : "找不到這個資料夾";
+      if (i.exists && !name.value.trim()) name.value = i.folder;
+    } catch (e) { info.textContent = e.message; }
+  };
+  pathIn.addEventListener("change", check);
+  put($("repo-form"),
+    h("h2", { id: "repo-title", class: "big" }, editing ? "改名稱和 tag" : "加入 repo"),
+    h("div", { class: "col", style: "gap: 6px" }, h("label", { for: "repo-path" }, h("strong", {}, "Repo 路徑")), pathIn, info),
+    field("repo-name", "名稱", "（顯示在辦公室的部門名稱，預設用資料夾名）", name),
+    h("div", { class: "col", style: "gap: 6px" }, h("label", { for: "repo-tag" }, h("strong", {}, "Tag"), h("span", { class: "muted" }, "（主持用它判斷工作應該放在哪個部門）")), tagBox),
+    h("fieldset", {}, h("legend", {}, h("strong", {}, "這個 repo 可以用哪些 provider")), h("div", { class: "row", style: "gap: 4px 20px" }, tools)),
+    h("div", { class: "row between" },
+      editing ? h("button", { type: "button", class: "link", onclick: async () => { if (await act(() => api("DELETE", `/api/repos/${repo.id}`))) $("repo-dialog").close(); } }, "從辦公室移除（不會刪除資料夾）") : h("span"),
+      h("div", { class: "row" }, h("button", { type: "button", onclick: () => $("repo-dialog").close() }, "取消"),
+        h("button", { type: "button", class: "primary", onclick: async () => {
+          const t = tagIn.value.trim(); if (t) tags.add(t);
+          const body = { path: pathIn.value, name: name.value, tags: [...tags], tools: tools.map((l) => l.firstChild).filter((i) => i.checked).map((i) => i.value) };
+          if (await act(() => api("POST", editing ? `/api/repos/${repo.id}` : "/api/repos", body))) $("repo-dialog").close();
+        } }, editing ? "儲存" : "加入辦公室"))));
+  drawTags();
+  $("repo-dialog").showModal();
+  if (!editing && path) check();
+}
+
+// ---- one-off tasks, in a dialog ----
+// tool, model, effort, run, access: null follows the role's settings. reuse: send to a session that is already open and idle.
+// run: "pane" (a Herdr pane, visible, can be taken over) or "headless" (the tool's own program, in the background).
+const HEADLESS = ["claude", "codex"]; // tools that can run headless (core/office/headless.mjs)
+const blankTask = (repos = []) => ({ what: "", repos: new Set(repos), role: "dev", tool: null, model: null, effort: null, run: null, access: null, reuse: true, immediate: true, choosing: false });
+function openTask(repos = []) { draft = [blankTask(repos)]; renderTask(); $("task-dialog").showModal(); }
+function renderTask() {
+  const roleChoices = workers().map((r) => ({ value: r.id, label: r.name }));
+  put($("task-form"),
+    h("div", { class: "col", style: "gap: 4px" }, h("h2", { id: "task-title", class: "big" }, workMode === "headless" ? "開任務（headless 模式）" : "開任務（Herdr 模式）"), h("p", { class: "muted" }, "不用開會的小工作。agent 收到的就是你寫的原文，後面加一句請它簡短回報。")),
+    !S.repos.length ? h("div", { class: "banner" }, "還沒有 repo。先加入一個 repo。") : null,
+    draft.map((t, i) => {
+      const role = S.roles.find((r) => r.id === t.role);
+      // Providers every chosen repo allows.
+      // In headless mode only the tools that can run headless are offered, while any of them is allowed here.
+      const allowedAll = S.tools.filter((x) => [...t.repos].every((id) => S.repos.find((r) => r.id === id)?.tools.includes(x.value)));
+      const allowedH = allowedAll.filter((x) => HEADLESS.includes(x.value));
+      const allowed = workMode === "headless" && allowedH.length ? allowedH : allowedAll;
+      const tool = t.tool ?? (allowed.some((x) => x.value === role.tool) ? role.tool : allowed[0]?.value ?? role.tool);
+      const follows = t.tool === null && t.model === null && t.effort === null;
+      const model = t.model ?? (tool === role.tool ? role.model : "");
+      const effort = t.effort ?? (tool === role.tool ? role.effort : "");
+      const line = [toolName(tool), model, effort].filter(Boolean).join("　");
+      // As the office weighs it when sending: a window past its reset time has been refilled and counts for nothing.
+      const low = (S.usage?.quota ?? []).filter((q) => q.tool === tool && !(q.resetsAt && q.resetsAt <= Date.now())).sort((a, b) => a.remaining - b.remaining)[0];
+      // How this task runs follows the mode switch. Only some tools can run headless; a headless run starts the tool's
+      // own program, so there is no session to reuse.
+      const canH = HEADLESS.includes(tool);
+      const headless = canH && workMode === "headless";
+      const access = t.access ?? role.access ?? "read";
+      const reuse = !headless && t.reuse;
+      return h("section", { class: "card", style: "background: var(--bg)" },
+        h("div", { class: "row between" }, h("strong", { class: "muted" }, `任務 ${i + 1}`), draft.length > 1 ? h("button", { type: "button", class: "link", onclick: () => { draft.splice(i, 1); renderTask(); } }, "移除") : null),
+        field(`what-${i}`, "要做甚麼", null, h("textarea", { id: `what-${i}`, rows: 3, oninput: (e) => { t.what = e.target.value; } }, t.what)),
+        h("fieldset", {}, h("legend", {}, h("strong", {}, "哪個部門"), h("span", { class: "muted" }, "（可選多個）")),
+          h("div", { class: "row", style: "gap: 8px" }, S.repos.map((r) => h("label", { class: "pick" }, h("input", { type: "checkbox", checked: t.repos.has(r.id), onchange: (e) => { e.target.checked ? t.repos.add(r.id) : t.repos.delete(r.id); renderTask(); } }), r.name)))),
+        h("div", { class: "row", style: "align-items: flex-end" },
+          h("div", { style: "flex: 0 1 180px" }, field(`role-${i}`, "角色", null, h("select", { id: `role-${i}`, onchange: (e) => { t.role = e.target.value; t.tool = t.model = t.effort = t.run = t.access = null; renderTask(); } }, options(roleChoices, t.role)))),
+          reuse ? h("span", { class: "muted", style: "flex: 1 1 200px; padding-bottom: 10px" }, "沿用那個 session 的 provider 和模型")
+            : h("div", { class: "col", style: "flex: 1 1 200px; gap: 6px" }, h("strong", {}, "由誰做"), h("div", { class: "row", style: "min-height: 44px" }, h("span", {}, line), follows ? h("span", { class: "muted small" }, "（角色預設）") : null, h("button", { type: "button", class: "link", onclick: () => { t.choosing = !t.choosing; renderTask(); } }, t.choosing ? "收起" : "更改")))),
+        low && low.remaining <= 20 && !reuse ? h("p", { class: "banner small" }, `${toolName(tool)} 的${low.window}額度只剩 ${low.remaining}%${low.remaining <= 5 ? "，派出時會先暫停，要你確認才送出" : ""}。`) : null,
+        t.choosing && !reuse ? h("div", { class: "row", style: "align-items: flex-end" },
+          h("div", { style: "flex: 1 1 140px" }, field(`tool-${i}`, "Provider", null, h("select", { id: `tool-${i}`, onchange: (e) => { t.tool = e.target.value; t.model = t.effort = null; renderTask(); } }, options(allowed, tool)))),
+          h("div", { style: "flex: 1 1 160px" }, field(`model-${i}`, "模型", null, h("select", { id: `model-${i}`, onchange: (e) => { t.tool = tool; t.model = e.target.value === "__auto" ? null : e.target.value; renderTask(); } }, options([{ value: "__auto", label: "按角色或 provider 預設" }, ...S.models[tool]], t.model === null ? "__auto" : t.model)))),
+          h("div", { style: "flex: 1 1 140px" }, field(`effort-${i}`, "Effort", null, h("select", { id: `effort-${i}`, onchange: (e) => { t.tool = tool; t.effort = e.target.value === "__auto" ? null : e.target.value; renderTask(); } }, options([{ value: "__auto", label: "按角色預設" }, ...S.efforts[tool]], t.effort === null ? "__auto" : t.effort))))) : null,
+        headless ? accessChoice(`run-${i}`, access, (v) => { t.access = v; renderTask(); })
+          : workMode === "headless" ? h("p", { class: "banner small" }, `${toolName(tool)} 還不能 headless，這個任務會開 Herdr pane。要背景執行，請把 provider 改成 Claude 或 Codex。`) : null,
+        h("div", { class: "row", style: "gap: 4px 24px" },
+          headless ? null
+            : h("label", { class: "check" }, h("input", { type: "checkbox", checked: t.reuse, onchange: (e) => { t.reuse = e.target.checked; renderTask(); } }), "派給現有的閒置 session", h("span", { class: "muted" }, "（省 token）")),
+          h("label", { class: "check" }, h("input", { type: "checkbox", checked: t.immediate && t.repos.size > 0, disabled: !t.repos.size, onchange: (e) => { t.immediate = e.target.checked; } }), "即時派出", h("span", { class: "muted" }, t.repos.size ? "（不勾就留在待派任務）" : "（要先選部門）"))));
+    }),
+    h("div", {}, h("button", { type: "button", class: "dashed", onclick: () => { draft.push(blankTask()); renderTask(); } }, "再加一個任務")),
+    h("div", { class: "row end" },
+      h("button", { type: "button", onclick: () => $("task-dialog").close() }, "取消"),
+      h("button", { type: "button", class: "primary", onclick: async () => {
+        const body = { tasks: draft.map((t) => {
+          const role = S.roles.find((r) => r.id === t.role);
+          // The tool the form showed (the server would otherwise pick the role's, which may not run headless).
+          const allowed = S.tools.filter((x) => [...t.repos].every((id) => S.repos.find((r) => r.id === id)?.tools.includes(x.value)));
+          const offered = workMode === "headless" && allowed.some((x) => HEADLESS.includes(x.value)) ? allowed.filter((x) => HEADLESS.includes(x.value)) : allowed;
+          const tool = t.tool ?? (offered.some((x) => x.value === role.tool) ? role.tool : offered[0]?.value);
+          const run = workMode === "headless" && HEADLESS.includes(tool) ? "headless" : "pane";
+          return { what: t.what, repos: [...t.repos], role: t.role, tool: tool ?? undefined, model: t.model, effort: t.effort, run, access: run === "headless" ? t.access ?? undefined : undefined, reuse: run === "pane" && t.reuse, immediate: t.immediate };
+        }) };
+        try { const r = await api("POST", "/api/tasks", body); S = r.view; $("task-dialog").close(); say([...r.errors, ...r.notes].join("\n")); show(r.view.queue.length ? "queue" : "office"); }
+        catch (e) { $("task-form").prepend(h("div", { class: "banner" }, e.message)); }
+      } }, `開 ${draft.length} 個任務`)));
+}
+
+// A headless task's access level: fixed up front, since nobody is there to answer a permission prompt.
+function accessChoice(id, access, onAccess) {
+  return h("div", { class: "col", style: "gap: 4px" },
+    h("div", { class: "row", style: "gap: 10px; align-items: center" }, h("label", { for: id }, h("strong", {}, "權限")),
+      h("select", { id, onchange: (e) => onAccess(e.target.value) }, options(Object.entries(ACCESS_LABEL).map(([value, label]) => ({ value, label })), access))),
+    h("p", { class: "faint small", style: "margin: 0" }, `背景執行，不開 pane。${ACCESS_HINT[access] ?? ""}`));
+}
+
+// ---- one-off tasks waiting to go out ----
+function renderQueue() {
+  // Only this mode's tasks; one changed to the other way moves to the other mode's list.
+  const q = S.queue.filter((t) => (t.run === "headless") === (workMode === "headless"));
+  const elsewhere = S.queue.length - q.length;
+  for (const id of [...picked]) if (!q.some((t) => t.id === id)) picked.delete(id);
+  const repoChoices = [{ value: "", label: "未選" }, ...S.repos.map((r) => ({ value: r.id, label: r.name }))];
+  const roleChoices = workers().map((r) => ({ value: r.id, label: r.name }));
+  const change = (id, patch) => act(() => api("POST", `/api/tasks/${id}`, patch));
+  const sel = (label, choices, value, on) => h("select", { "aria-label": label, onchange: (e) => on(e.target.value) }, options(choices, value));
+  put($("view-queue"),
+    h("div", { class: "col", style: "gap: 4px" }, h("h2", { class: "big" }, "待派任務"), h("p", { class: "muted" }, "沒有即時派出的零散任務留在這裏。逐項更改後，勾選並派出。")),
+    otherSide({ queued: elsewhere }),
+    !q.length ? h("div", { class: "card" }, h("p", { class: "muted" }, workMode === "headless" ? "沒有待派出的 headless 任務。" : "沒有待派出的 Herdr 任務。"))
+    : h("section", { class: "card" },
+      h("div", { class: "row between" }, h("h2", {}, `待派出（${q.length}）`), h("span", { class: "muted small" }, `已勾選 ${picked.size} 個`)),
+      h("div", { class: "scroll" }, h("table", { style: "min-width: 1240px" },
+        h("thead", {}, h("tr", {},
+          h("th", { style: "width: 44px" }, h("input", { type: "checkbox", "aria-label": "全選", checked: q.length > 0 && q.every((t) => picked.has(t.id)), onchange: (e) => { q.forEach((t) => (e.target.checked ? picked.add(t.id) : picked.delete(t.id))); renderQueue(); } })),
+          ["任務", "部門", "角色", "執行方式", "Provider", "模型", "Effort", "甚麼時候開始", ""].map((x) => h("th", { scope: "col" }, x)))),
+        h("tbody", {}, q.map((t) => h("tr", {},
+          h("td", {}, h("input", { type: "checkbox", "aria-label": `選取：${t.title}`, checked: picked.has(t.id), onchange: (e) => { e.target.checked ? picked.add(t.id) : picked.delete(t.id); renderQueue(); } })),
+          h("td", {}, h("strong", { translate: "no" }, t.title), t.stepLabel ? h("div", { class: "muted" }, t.stepLabel) : null, t.status === "scheduled" ? h("div", { class: "muted" }, "已排定，等前面的任務完成後自動派出") : null),
+          h("td", {}, sel("部門", repoChoices, t.repoId ?? "", (v) => change(t.id, { repoId: v || null }))),
+          h("td", {}, sel("角色", roleChoices, t.role, (v) => change(t.id, { role: v }))),
+          h("td", {}, h("div", { class: "col", style: "gap: 4px" },
+            sel("執行方式", workMode === "headless" ? [{ value: "headless", label: "headless（背景）" }, { value: "new", label: "改用 Herdr pane" }]
+              : [{ value: "new", label: "新開 pane" }, { value: "idle", label: "現有閒置 session" }, ...(t.canHeadless ? [{ value: "headless", label: "改用 headless" }] : [])],
+              t.run === "headless" ? "headless" : t.reuse ? "idle" : "new", (v) => change(t.id, v === "headless" ? { run: "headless" } : { run: "pane", reuse: v === "idle" })),
+            t.run === "headless" ? sel("headless 權限", Object.entries(ACCESS_LABEL).map(([value, label]) => ({ value, label })), t.access, (v) => change(t.id, { access: v })) : null)),
+          h("td", {}, t.reuse ? h("span", { class: "muted" }, "沿用") : sel("Provider", t.toolChoices, t.tool, (v) => change(t.id, { tool: v }))),
+          h("td", {}, t.reuse ? h("span", { class: "muted" }, "沿用") : sel("模型", t.modelChoices, t.model, (v) => change(t.id, { model: v }))),
+          h("td", {}, t.reuse ? h("span", { class: "muted" }, "沿用") : sel("Effort", t.effortChoices, t.effort, (v) => change(t.id, { effort: v }))),
+          h("td", {}, sel("甚麼時候開始", t.startChoices, t.start, (v) => change(t.id, { start: v === "now" ? { type: "now" } : { type: "after", task: v } }))),
+          h("td", {}, h("button", { type: "button", class: "link", onclick: () => act(() => api("DELETE", `/api/tasks/${t.id}`)) }, "刪除"))))))),
+      h("div", { class: "row between" },
+        h("span", { class: "muted small" }, workMode === "headless" ? "背景執行，不開 pane。改用 Herdr pane 的任務會移到 Herdr 模式的待派任務。" : "開 pane，看得到、可以接手；「現有閒置 session」會優先找同一個 provider，找不到就新開 pane。改用 headless 的任務會移到 headless 模式。"),
+        h("button", { type: "button", class: "primary", disabled: !picked.size, onclick: async () => { const ids = [...picked]; picked.clear(); await act(() => api("POST", "/api/dispatch", { ids })); } }, `派出已勾選的 ${picked.size} 個`))));
+}
+
+// ---- meeting ----
+const STAGE = {
+  gathering: "已召集，還未開始：確認參加者和他們用的 AI，然後請主持開始。", starting: "正在開啟主持和各部門主管的 session，每個大約需要十多秒…", reports: "正在等部門主管回報…", draft: "主持正在寫總表…", open: "討論中：你可以插話、否決某一項，或者定案",
+  split: "已定案，各部門主管正在把自己的部分拆成任務…", running: "各部門執行中，由主管驗收", summary: "全部已驗收，主持正在寫總結…", closed: "已結束，主持和主管的對話已清空", cancelled: "已取消，主持和主管的對話已清空",
+};
+const seats = {}; // a called meeting's seat choices, kept while the user edits them
+const STEPS = [["gathering", "召集"], ["starting", "開 session"], ["reports", "主管回報"], ["draft", "主持寫總表"], ["open", "討論"], ["split", "拆任務"], ["running", "執行和驗收"], ["summary", "總結"], ["closed", "結束"]];
+const liveMeeting = () => S.meetings.find((m) => m.status !== "closed");
+
+// One row per seat: who, and which provider, model and effort it uses.
+function seatRow(pick, key, title, tools, redraw) {
+  const v = pick[key];
+  const set = (change) => { Object.assign(v, change); redraw(); };
+  return h("div", { class: "seat" },
+    h("strong", {}, title),
+    h("select", { "aria-label": `${title} 的 provider`, onchange: (e) => set({ tool: e.target.value, model: S.models[e.target.value][0]?.value ?? "", effort: "" }) }, options(tools, v.tool)),
+    h("select", { "aria-label": `${title} 的模型`, onchange: (e) => set({ model: e.target.value }) }, options(S.models[v.tool], v.model)),
+    h("select", { "aria-label": `${title} 的 effort`, onchange: (e) => set({ effort: e.target.value }) }, options([{ value: "", label: "預設 effort" }, ...S.efforts[v.tool].filter((x) => x.value !== "")], v.effort)));
+}
+const roleSeat = (roleId, tools) => { const r = S.roles.find((x) => x.id === roleId); const tool = tools.includes(r.tool) ? r.tool : tools[0]; return { tool, model: tool === r.tool ? r.model : S.models[tool][0]?.value ?? "", effort: tool === r.tool ? r.effort : "" }; };
+const allowedTools = (rid) => S.tools.filter((t) => (S.repos.find((r) => r.id === rid)?.tools ?? []).includes(t.value));
+
+// The call-meeting form: agenda, departments, and each seat's AI. Submitting opens the sessions and starts.
+function openMeeting() {
+  if (liveMeeting()) { meetingId = liveMeeting().id; return show("meeting"); }
+  const f = { title: "", agenda: "", repos: new Set(), seats: { host: roleSeat("host", S.tools.map((t) => t.value)) } };
+  const draw = () => {
+    for (const rid of f.repos) f.seats[rid] ??= roleSeat("head", allowedTools(rid).map((t) => t.value));
+    put($("meeting-form"),
+      h("h2", { id: "meeting-title", class: "big" }, "召集會議"),
+      h("p", { class: "muted small" }, "召集後大家先入座，不會開 session 或送出指示；你在會議室確認參加者後，按「請主持開始會議」才開始。"),
+      !S.repos.length ? h("div", { class: "banner" }, "還沒有 repo。先加入 repo，每個 repo 是一個部門。") : null,
+      field("m-agenda", "議題", "（用你自己的寫法）", h("textarea", { id: "m-agenda", rows: 4, oninput: (e) => { f.agenda = e.target.value; } }, f.agenda)),
+      field("m-title", "會議名稱", "（可以不填）", h("input", { type: "text", id: "m-title", value: f.title, oninput: (e) => { f.title = e.target.value; } })),
+      h("fieldset", {}, h("legend", {}, h("strong", {}, "參加的部門")),
+        h("div", { class: "row", style: "gap: 8px" }, S.repos.map((r) => h("label", { class: "pick" }, h("input", { type: "checkbox", checked: f.repos.has(r.id), onchange: (e) => { e.target.checked ? f.repos.add(r.id) : f.repos.delete(r.id); draw(); } }), r.name)))),
+      h("div", { class: "col", style: "gap: 0" }, h("strong", {}, "參加者用的 AI", h("span", { class: "muted", style: "font-weight: 400" }, "（預設是角色設定，只對這次會議生效）")),
+        seatRow(f.seats, "host", "主持", S.tools, draw),
+        [...f.repos].map((rid) => seatRow(f.seats, rid, `${repoName(rid)} 主管`, allowedTools(rid), draw))),
+      h("p", { id: "meeting-error", class: "banner", hidden: true }),
+      h("div", { class: "row end" },
+        h("button", { type: "button", onclick: () => $("meeting-dialog").close() }, "取消"),
+        h("button", { type: "button", class: "primary", disabled: !S.repos.length, onclick: async () => {
+          try {
+            const seatsFor = Object.fromEntries(Object.entries(f.seats).filter(([k]) => k === "host" || f.repos.has(k)));
+            S = await api("POST", "/api/meetings", { title: f.title, agenda: f.agenda, repoIds: [...f.repos], seats: seatsFor });
+            $("meeting-dialog").close(); meetingId = null; show("meeting");
+          } catch (e) { $("meeting-error").hidden = false; $("meeting-error").textContent = e.message; }
+        } }, "召集")));
+  };
+  draw();
+  $("meeting-dialog").showModal();
+}
+
+let meetingMode = localStorage.getItem("meetingMode") ?? "pixel";
+// What each person at the table is doing at this stage of the meeting, as a bubble: [text, tone].
+function seatBubble(m, key) {
+  if (m.status === "gathering" || m.status === "closed") return null;
+  if (m.status === "starting") return ["入座中…", "calm"];
+  if (key === "host") return m.status === "draft" ? ["寫總表中…", ""] : m.status === "summary" ? ["寫總結中…", ""] : m.status === "open" && m.question ? ["有問題問你", "alert"] : m.status === "open" ? ["等你決定", "calm"] : null;
+  if (m.waiting.includes(key)) return [m.status === "split" ? "拆任務中…" : "回報中…", ""];
+  if (m.status === "running") { const left = S.work.filter((w) => w.meeting === m.id && w.repoId === key && w.status !== "accepted" && w.status !== "cancelled").length; return left ? [`監督 ${left} 個任務`, "calm"] : ["部門已完成", "calm"]; }
+  return null;
+}
+function boardroom(m, { editable = false } = {}) {
+  const headRow = (rid) => S.rooms.find((r) => r.id === rid)?.agents.find((a) => a.resident);
+  const roleOf = (id) => S.roles.find((r) => r.id === id);
+  const person = (key, facing) => {
+    const host = key === "host";
+    const a = host ? S.host : headRow(key);
+    const seat = m.seats?.[key] ?? {};
+    const title = host ? "主持" : `${repoName(key)} 主管`;
+    const bubble = seatBubble(m, key);
+    const ai = [toolName(seat.tool), seat.model, seat.effort].filter(Boolean).join("・");
+    const avatar = roleOf(host ? "host" : "head")?.avatar ?? (host ? 1 : 2);
+    const body = lzOn() ? lzBody(avatar, a?.status === "blocked" ? "blocked" : facing) : personSprite(seat.tool, title, host);
+    return h("button", { type: "button", class: "seat-spot", "aria-label": `${title}，${ai}${bubble ? `，${bubble[0]}` : ""}${editable ? "。按此更改用的 AI" : ""}`,
+      onclick: () => (editable ? openSeat(m, key, title) : a ? openPerson({ ...a, role: host ? "主持" : "主管", resident: true }) : null) },
+      bubble ? h("span", { class: `bubble ${bubble[1]}` }, bubble[0]) : null,
+      h("span", { class: "name" }, h("span", { class: `tool badge ${toolKey(seat.tool)}`, style: "width: 14px; height: 14px; border-radius: 3px; font-size: 10px; margin-right: 4px" }, TOOL_INITIAL[toolKey(seat.tool)] ?? "?"), title),
+      body,
+      editable ? h("span", { class: "ai" }, `${ai || "預設"} ✎`) : null);
+  };
+  const gone = m.status === "closed";
+  const heads = gone ? [] : m.repoIds;
+  const top = heads.slice(0, Math.ceil(heads.length / 2)), bottom = heads.slice(Math.ceil(heads.length / 2));
+  const width = Math.max(300, Math.max(top.length, bottom.length) * 142 + 36);
+  const wall = lzOn() ? h("div", { class: "wall" }, lzPiece("board", "", 1.5), lzPiece("board2", "", 1.5), h("span", { style: "flex: 1" }), lzPiece("cooler", "", 1.5), lzPiece("plant3", "", 1.5))
+    : h("div", { class: "wall" }, board(), clock(), h("span", { style: "flex: 1" }), plant());
+  const lounge = lzOn() ? h("div", { class: "lounge" }, lzPiece("plant"), h("span", { style: "flex: 1" }), lzPiece("plant2")) : h("div", { class: "lounge" }, plant(), h("span", { style: "flex: 1" }), plant());
+  return h("section", { class: "boardroom", "aria-label": "會議室" },
+    h("div", { class: "sign" }, h("span", {}, `大會議室・${m.title}`), h("span", {}, gone ? "已解散" : `${heads.length + 1} 人`)),
+    wall,
+    h("div", { class: "hall" },
+      h("div", { class: "ends" }, gone ? h("span", { class: "empty-seat", style: "width: 60px" }) : person("host", "right")),
+      h("div", { class: "middle", style: `width: ${width}px` },
+        h("div", { class: "side top" }, top.map((k) => person(k, "down"))),
+        gone ? h("div", { class: "table", style: "display: flex; align-items: center; justify-content: center; color: #3A2412; font: 700 12px/1.3 'Cascadia Mono', Consolas, monospace" }, m.cancelled ? "會議已取消，大家已離開" : "會議已結束，大家已離開")
+          : h("div", { class: "table", "aria-hidden": "true" }),
+        h("div", { class: "side bottom" }, bottom.length ? bottom.map((k) => person(k, "up")) : h("span", { class: "empty-seat" })))),
+    lounge);
+}
+// The hand-drawn person, for when the LimeZu packs are not there.
+function personSprite(tool, seed, lead) { return person(tool, seed, { lead }); }
+// One seat's AI, before the start: saved to the meeting at once.
+function openSeat(m, key, title) {
+  const pick = structuredClone(m.seats);
+  const tools = key === "host" ? S.tools : allowedTools(key);
+  const draw = () => put($("result-body"),
+    h("h2", { id: "result-title", class: "big" }, `${title} 用的 AI`),
+    h("p", { class: "muted small" }, "只對這次會議生效。預設是角色設定。"),
+    seatRow(pick, key, title, tools, draw),
+    h("div", { class: "row end" },
+      h("button", { type: "button", onclick: () => $("result-dialog").close() }, "取消"),
+      h("button", { type: "button", class: "primary", onclick: async () => { if (await act(() => api("POST", `/api/meetings/${m.id}/setup`, { seats: { [key]: pick[key] } }))) $("result-dialog").close(); } }, "儲存")));
+  draw();
+  $("result-dialog").showModal();
+}
+
+function renderMeeting() {
+  const all = S.meetings;
+  const cur = all.find((m) => m.id === meetingId) ?? liveMeeting() ?? all.at(-1) ?? null;
+  if (!cur) return put($("view-meeting"), h("div", { class: "card", style: "max-width: 640px" },
+    h("h2", {}, "還沒有會議"), h("p", { class: "muted" }, "會議由主持和各部門主管商量出總表，你定案後由主管拆成任務、安排人手和驗收。"),
+    h("div", {}, h("button", { type: "button", class: "primary", onclick: openMeeting }, "召集會議"))));
+
+  const at = STEPS.findIndex(([k]) => k === cur.status);
+  const decided = !["gathering", "starting", "reports", "draft", "open"].includes(cur.status);
+  const headRow = (rid) => S.rooms.find((r) => r.id === rid)?.agents.find((a) => a.resident);
+  const who = (w) => (w === "you" ? "你" : w === "host" ? "主持" : `${repoName(w)} 主管`);
+  const tasksOf = (no) => S.work.filter((w) => w.meeting === cur.id && w.item === no);
+
+  const top = h("div", { class: "card" },
+    h("div", { class: "row between", style: "align-items: flex-start" },
+      h("div", { class: "col", style: "gap: 4px" }, h("h2", { class: "big" }, cur.title),
+        h("p", { class: "muted" }, STAGE[cur.cancelled ? "cancelled" : cur.status])),
+      h("div", { class: "row", style: "gap: 8px" },
+        cur.status === "open" ? h("button", { type: "button", class: "primary", onclick: () => act(() => api("POST", `/api/meetings/${cur.id}/finalize`)) }, "定案，交給各部門") : null,
+        cur.status !== "closed" ? h("button", { type: "button", class: "ghost", onclick: () => { if (confirm(tr("取消這個會議？未驗收的任務會取消，正在工作的人手會被中斷。"))) act(() => api("POST", `/api/meetings/${cur.id}/cancel`)); } }, "取消會議")
+          : h("button", { type: "button", onclick: openMeeting }, "召集新會議"))),
+    cur.cancelled ? null : h("ol", { class: "steps", "aria-label": "會議進度" }, STEPS.map(([k, label], i) => h("li", { class: i < at ? "done" : i === at ? "now" : "", "aria-current": i === at ? "step" : null }, i < at ? `✓ ${label}` : label))));
+
+  const rail = [
+    h("section", { class: "card" }, h("h2", {}, "議題"), h("p", { style: "white-space: pre-wrap" }, cur.agenda)),
+    h("section", { class: "card" }, h("h2", {}, "參加者"),
+      h("div", { class: "staff" },
+        [["host", "主持", S.host], ...cur.repoIds.map((rid) => [rid, `${repoName(rid)} 主管`, headRow(rid)])].map(([key, title, a]) => {
+          const seat = cur.seats?.[key];
+          const doing = key !== "host" && cur.waiting.includes(key) ? (cur.status === "split" ? "正在拆任務" : "正在回報") : null;
+          return h("div", { class: "desk", style: "grid-template-columns: 28px minmax(0, 1fr) auto" },
+            badge(a?.tool ?? seat?.tool ?? ""),
+            h("div", { class: "who" }, h("b", {}, title), h("span", {}, [toolName(seat?.tool ?? toolKey(a?.tool ?? "")), seat?.model, seat?.effort].filter(Boolean).join("・") || "—")),
+            h("span", { class: `state ${a?.status ?? "plain"}` }, doing ?? a?.label ?? (cur.status === "closed" ? "—" : "準備中")));
+        }))),
+    all.length > 1 ? h("section", { class: "card" }, h("h2", {}, "其他會議"),
+      h("div", { class: "col", style: "gap: 2px; max-height: 320px; overflow: auto" }, all.filter((m) => m.id !== cur.id).slice().reverse().map((m) => h("button", { type: "button", class: "ghost", style: "justify-content: space-between; display: flex; align-items: center; text-align: left", onclick: () => { meetingId = m.id; renderMeeting(); } },
+        h("span", {}, m.title), h("span", { class: "faint small" }, m.cancelled ? "已取消" : m.status === "closed" ? "已結束" : "進行中"))))) : null,
+  ];
+
+  const modeSwitch = h("div", { class: "seg", role: "group", "aria-label": "顯示方式" }, [["pixel", "像素會議室"], ["list", "清單"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": meetingMode === k ? "true" : "false", onclick: () => { meetingMode = k; localStorage.setItem("meetingMode", k); renderMeeting(); } }, l)));
+
+  // Called, not started: nothing is open and nothing has been sent. The user sets who takes part and each seat's AI,
+  // then asks the chair to start.
+  if (cur.status === "gathering") {
+    const setupRepos = (ids) => act(() => api("POST", `/api/meetings/${cur.id}/setup`, { repoIds: ids }));
+    const save = (key) => () => act(() => api("POST", `/api/meetings/${cur.id}/setup`, { seats: { [key]: cur.seats[key] } }));
+    const editor = meetingMode === "pixel" ? boardroom(cur, { editable: true })
+      : h("section", { class: "card" }, h("h2", {}, "參加者用的 AI"),
+        h("div", {}, seatRow(cur.seats, "host", "主持", S.tools, save("host")), cur.repoIds.map((rid) => seatRow(cur.seats, rid, `${repoName(rid)} 主管`, allowedTools(rid), save(rid)))));
+    return put($("view-meeting"), top, h("div", { class: "layout" },
+      h("div", { class: "col", style: "gap: 12px" },
+        h("div", { class: "row between" }, h("p", { class: "muted", style: "flex: 1 1 300px" }, meetingMode === "pixel" ? "還沒有開始：沒有開 session，也沒有送出任何指示。按人物可改他用的 AI；下面可加減參加的部門。" : "還沒有開始：沒有開 session，也沒有送出任何指示。"), modeSwitch),
+        editor,
+        h("section", { class: "card" }, h("h2", {}, "參加的部門"),
+          h("div", { class: "row", style: "gap: 8px" }, S.repos.map((r) => h("button", { type: "button", class: "role-toggle", "aria-pressed": cur.repoIds.includes(r.id) ? "true" : "false",
+            onclick: () => setupRepos(cur.repoIds.includes(r.id) ? cur.repoIds.filter((x) => x !== r.id) : [...cur.repoIds, r.id]) }, r.name)))),
+        h("div", { class: "row end" }, h("button", { type: "button", class: "primary", style: "min-height: 48px; padding: 0 24px; font-size: 16px", onclick: () => act(() => api("POST", `/api/meetings/${cur.id}/begin`, {})) }, "請主持開始會議"))),
+      h("div", { class: "rail" }, rail[0], rail.at(-1))));
+  }
+
+  const plan = h("section", { class: "card" },
+    h("div", { class: "row between" }, h("h2", {}, decided ? "總表（已定案）" : `總表草稿${cur.round ? `・第 ${cur.round} 版` : ""}`),
+      h("span", { class: "faint small" }, cur.status === "open" ? "可以否決某一項，或在下面插話要求修改" : decided ? "按部門拆成任務，由主管驗收" : "")),
+    !cur.items.length ? h("p", { class: "muted" }, cur.status === "draft" ? "主持正在寫總表…" : "主持還沒有寫出總表。") : h("div", {}, cur.items.map((i) => {
+      const tasks = tasksOf(i.no);
+      return h("div", { class: `plan-item${i.vetoed ? " vetoed" : ""}` },
+        h("span", { class: "no" }, String(i.no)),
+        h("div", { class: "col", style: "gap: 2px" },
+          h("strong", {}, i.text),
+          h("span", { class: "small muted" }, [repoName(i.repoId), i.vetoed ? "已否決" : i.after.length ? `等第 ${i.after.join("、")} 項完成` : "可以立即開始"].join("・")),
+          decided && !i.vetoed ? h("span", { class: "small faint" }, tasks.length ? tasks.map((w) => `${w.id} ${workLabel(w)}`).join("　") : "主管還沒有拆出任務") : null),
+        cur.status === "open" ? h("button", { type: "button", class: "sm", onclick: () => act(() => api("POST", `/api/meetings/${cur.id}/veto`, { no: i.no, vetoed: !i.vetoed })) }, i.vetoed ? "恢復" : "否決")
+          : decided && !i.vetoed ? h("button", { type: "button", class: "sm ghost", onclick: () => { deptRepo = i.repoId; show("dept"); } }, "部門安排") : h("span"));
+    })));
+
+  const talkTo = [{ value: "host", label: "對主持" }, ...cur.repoIds.map((rid) => ({ value: rid, label: `對${repoName(rid)}主管` }))];
+  const log = h("section", { class: "card" }, h("h2", {}, "會議紀錄"),
+    h("div", { class: "log" }, cur.log.map((l) => h("div", { class: `say ${l.who === "host" ? "host" : l.who === "you" ? "you" : ""}` }, h("span", { class: "by" }, who(l.who)), l.text))),
+    cur.status === "open" && cur.question ? h("div", { class: "ask" }, h("strong", { class: "small", style: "color: var(--warn); display: block" }, "主持在問你"), cur.question) : null,
+    cur.status === "open" ? h("div", { class: "composer" },
+      h("select", { id: "talk-to", "aria-label": "對誰說", onchange: (e) => { talk.to = e.target.value; } }, options(talkTo, talk.to)),
+      h("input", { type: "text", id: "talk-text", "aria-label": "插話或回答", placeholder: cur.question ? "回答主持…" : "插話、補充或要求修改…", value: talk.text, oninput: (e) => { talk.text = e.target.value; }, onkeydown: (e) => { if (e.key === "Enter") sendTalk(cur.id); } }),
+      h("button", { type: "button", class: "primary", onclick: () => sendTalk(cur.id) }, "送出")) : null);
+
+  const pixel = meetingMode === "pixel";
+  put($("view-meeting"), top,
+    cur.note ? h("div", { class: "banner" }, `會議卡住了：${cur.note}`) : null,
+    h("div", { class: "layout" },
+      h("div", { class: "col", style: "gap: 16px" }, h("div", { class: "row end" }, modeSwitch), pixel ? boardroom(cur) : null, plan, log),
+      h("div", { class: "rail" }, pixel ? rail.filter((_, i) => i !== 1) : rail)));
+}
+async function sendTalk(id) {
+  const text = talk.text;
+  if (await act(() => api("POST", `/api/meetings/${id}/say`, { to: talk.to, text }))) talk.text = "";
+  render();
+}
+
+// ---- one department's work from meetings ----
+function renderDept() {
+  const repo = S.repos.find((r) => r.id === deptRepo) ?? S.repos[0];
+  if (!repo) return put($("view-dept"), h("p", { class: "muted" }, "還沒有 repo。"));
+  deptRepo = repo.id;
+  const work = S.work.filter((w) => w.repoId === repo.id);
+  const room = S.rooms.find((r) => r.id === repo.id);
+  const headRow = room?.agents.find((a) => a.resident);
+  const change = (id, patch) => act(() => api("POST", `/api/tasks/${id}`, patch));
+  const cell = (w, label, choices, value, key) => (w.status === "queued" ? h("select", { "aria-label": `${w.id} 的${label}`, onchange: (e) => change(w.id, { [key]: e.target.value }) }, options(choices, value)) : h("span", { class: "small" }, choices.find((c) => c.value === value)?.label ?? (value || "預設")));
+  const records = work.flatMap((w) => w.qa.map((q) => ({ w, q }))).sort((a, b) => b.q.at - a.q.at);
+  const count = (st) => work.filter((w) => w.status === st).length;
+  const parts = [["accepted", "已收貨", "var(--green)"], ["delivered", "驗收中", "var(--amber)"], ["dispatched", "進行中", "var(--blue)"], ["queued", "等候", "var(--field)"], ["escalated", "等你決定", "var(--warn)"]];
+  const tone = (st) => (st === "dispatched" || st === "delivered" ? "working" : st === "escalated" || st === "lost" ? "blocked" : st === "accepted" ? "done" : "plain");
+
+  put($("view-dept"),
+    S.repos.length > 1 ? h("div", { class: "tabs", role: "group", "aria-label": "選擇部門" }, S.repos.map((r) => h("button", { type: "button", "aria-pressed": r.id === repo.id ? "true" : "false", onclick: () => { deptRepo = r.id; render(); } }, r.name))) : null,
+    h("div", { class: "layout" },
+      h("div", { class: "col", style: "gap: 16px" },
+        h("section", { class: "card" },
+          h("div", { class: "row between" }, h("h2", {}, "會議拆出的任務"), h("button", { type: "button", class: "sm", onclick: () => openTask([repo.id]) }, "＋ 另開任務")),
+          !work.length ? h("p", { class: "muted" }, "這個部門還沒有會議安排的任務。會議定案後，主管會把這裏的部分拆成任務。") : h("div", {},
+            h("div", { class: "task-row head" }, ["任務", "角色", "Provider", "模型", "Effort", "狀態"].map((x) => h("span", {}, x))),
+            work.map((w) => h("div", { class: "task-row" },
+              h("div", { class: "col", style: "gap: 0" }, h("strong", { title: w.title }, w.title), h("span", { class: "faint small" }, [`${w.id}・總表第 ${w.item} 項`, usedText(w.used)].filter(Boolean).join("・"))),
+              h("span", { class: "small" }, roleName(w.role)),
+              cell(w, "provider", w.toolChoices, w.tool, "tool"),
+              cell(w, "模型", w.modelChoices, w.model, "model"),
+              cell(w, "effort", w.effortChoices, w.effort, "effort"),
+              h("span", { class: `state ${tone(w.status)}` }, workLabel(w))))),
+          h("p", { class: "faint small" }, "輪到的任務會自動派出。還在等候的任務可以改 provider、模型和 effort；已派出的不能再改。"))),
+      h("div", { class: "rail" },
+        h("section", { class: "card" }, h("h2", {}, "主管"),
+          headRow ? h("div", { class: "row", style: "gap: 10px" }, badge(headRow.tool), h("div", { class: "col", style: "gap: 0" }, h("span", {}, headRow.title), h("span", { class: `state ${headRow.status}` }, headRow.label)))
+            : h("p", { class: "muted small" }, "還沒有主管，開會時會自動開一個。主管只監管和驗收，不寫程式。")),
+        h("section", { class: "card" }, h("div", { class: "row between" }, h("h2", {}, "進度"), h("span", { class: "faint small" }, work.length ? `${count("accepted")} / ${work.length} 已收貨` : "")),
+          work.length ? [h("div", { class: "progress", role: "img", "aria-label": parts.map(([k, l]) => `${l} ${count(k)}`).join("，") }, parts.map(([k, , c]) => count(k) ? h("i", { style: `width: ${(count(k) / work.length) * 100}%; background: ${c}` }) : null)),
+            h("div", { class: "row small", style: "gap: 4px 14px" }, parts.filter(([k]) => count(k)).map(([k, l, c]) => h("span", { class: "row", style: "gap: 6px" }, h("i", { style: `width: 8px; height: 8px; border-radius: 999px; background: ${c}` }), `${l} ${count(k)}`)))]
+            : h("p", { class: "muted small" }, "沒有任務")),
+        h("section", { class: "card" }, h("h2", {}, "驗收紀錄"),
+          !records.length ? h("p", { class: "muted small" }, "還沒有驗收紀錄。") : h("div", { class: "col", style: "gap: 10px" }, records.map(({ w, q }) => h("div", { class: "col", style: "gap: 2px" },
+            h("div", { class: "row", style: "gap: 8px" }, h("span", { class: `state ${q.ok === true ? "done" : q.ok === false ? "blocked" : "plain"}` }, q.ok === true ? "通過" : q.ok === false ? "退回" : "不清楚"), h("strong", { class: "small" }, `${w.id} ${w.title}`)),
+            h("span", { class: "small muted", style: "white-space: pre-wrap" }, q.reason || "（沒有說明）"))))))));
+}
+
+// ---- roles ----
+// The role's character in the pixel office: one of the 20 premade characters, shown facing us.
+function avatarPicker(r, save) {
+  const n = r.avatar ?? 1;
+  const step = (d) => save(r, { avatar: ((n - 1 + d + 20) % 20) + 1 });
+  return h("div", { class: "avatar-pick", role: "group", "aria-label": `${r.name} 的造型` },
+    h("button", { type: "button", class: "sm ghost", "aria-label": "上一個造型", onclick: () => step(-1) }, "‹"),
+    h("span", { class: "face", title: `造型 ${n}`, style: `background-image: url("${charSheet(n)}"); background-size: ${1792 * 1.5}px ${1312 * 1.5}px; background-position: -${18 * 32 * 1.5}px -${(64 + 20) * 1.5}px` }),
+    h("button", { type: "button", class: "sm ghost", "aria-label": "下一個造型", onclick: () => step(1) }, "›"),
+    h("span", { class: "faint small" }, `${n}/20`));
+}
+// What a headless run may do, by access level (see core/office/headless.mjs for the exact flags).
+const ACCESS_LABEL = { read: "只讀", edit: "可改 repo", all: "全部放行" };
+const ACCESS_HINT = {
+  read: "只讀：Claude 只能讀和搜尋檔案；Codex 在唯讀沙盒內。",
+  edit: "可改 repo：Claude 可以讀寫檔案但不能跑指令；Codex 在可寫 repo 的沙盒內，可以跑指令。",
+  all: "全部放行：不經任何確認，可以改任何檔案、跑任何指令、push。只在你信得過的任務用。",
+};
+const openRoles = new Set(JSON.parse(localStorage.getItem("openRoles") ?? "[]"));
+// A worker role of the user's own: a name, what it does, its tool. Everything else is set on its card afterwards.
+function openNewRole() {
+  const f = { name: "", desc: "", tool: "claude" };
+  const err = h("p", { class: "banner", hidden: true });
+  put($("result-body"),
+    h("h2", { id: "result-title", class: "big" }, "新增角色"),
+    h("p", { class: "muted small" }, "新角色是「人手」，可以在開任務和會議拆任務時選用。模型、effort、skill 和造型可在角色卡上再改。"),
+    field("role-name", "名稱", "（例如 美術、文案、資料分析）", h("input", { type: "text", id: "role-name", oninput: (e) => { f.name = e.target.value; } })),
+    field("role-desc", "負責甚麼", "（為任務新開的 session 會在指示中收到）", h("textarea", { id: "role-desc", rows: 3, oninput: (e) => { f.desc = e.target.value; } })),
+    field("role-tool", "預設 provider", null, h("select", { id: "role-tool", onchange: (e) => { f.tool = e.target.value; } }, options(S.tools, f.tool))),
+    err,
+    h("div", { class: "row end" },
+      h("button", { type: "button", onclick: () => $("result-dialog").close() }, "取消"),
+      h("button", { type: "button", class: "primary", onclick: async () => {
+        try {
+          S = await api("POST", "/api/roles", f);
+          const made = S.roles.at(-1);
+          openRoles.add(made.id); localStorage.setItem("openRoles", JSON.stringify([...openRoles]));
+          $("result-dialog").close(); render();
+        } catch (e) { err.hidden = false; err.textContent = e.message; }
+      } }, "新增")));
+  $("result-dialog").showModal();
+  $("role-name").focus();
+}
+function toggleRoleCard(id) { openRoles.has(id) ? openRoles.delete(id) : openRoles.add(id); localStorage.setItem("openRoles", JSON.stringify([...openRoles])); renderRoles(); }
+function renderRoles() {
+  const save = (r, patch) => act(() => api("POST", `/api/roles/${r.id}`, patch));
+  const card = (r) => {
+    const open = openRoles.has(r.id);
+    const rest = S.installed.filter((s) => !r.skills.includes(s));
+    const model = S.models[r.tool]?.find((m) => m.value === r.model)?.label ?? r.model;
+    const summary = [toolName(r.tool), model || "工具預設", r.effort || "預設 effort", r.skills.length ? `${r.skills.length} 個 skill` : "沒有 skill", r.run === "headless" ? `headless・${ACCESS_LABEL[r.access] ?? ""}` : null].filter(Boolean).join("・");
+    return h("article", { class: `card role-card${open ? "" : " closed"}` },
+      h("button", { type: "button", class: "role-head", "aria-expanded": open ? "true" : "false", "aria-controls": `role-body-${r.id}`, onclick: () => toggleRoleCard(r.id) },
+        lzOn() ? h("span", { class: "face", style: `background-image: url("${charSheet(r.avatar ?? 1)}"); background-size: ${1792 * 1.125}px ${1312 * 1.125}px; background-position: -${18 * 32 * 1.125}px -${(64 + 20) * 1.125}px` }) : badge(r.tool),
+        h("span", { class: "sum" }, h("strong", { style: "font-size: 16px" }, r.name), h("span", {}, summary)),
+        h("span", { class: "faint", "aria-hidden": "true" }, open ? "▾" : "▸")),
+      open ? h("div", { id: `role-body-${r.id}`, class: "col", style: "gap: 12px; margin-top: 12px" },
+        h("p", { class: "muted small" }, r.desc),
+        lzOn() ? avatarPicker(r, save) : null,
+        h("div", { class: "row", style: "align-items: flex-end" },
+          h("div", { class: "col", style: "flex: 1 1 130px; gap: 6px" }, h("label", { for: `tool-${r.id}` }, h("strong", { class: "small" }, "Provider")), h("select", { id: `tool-${r.id}`, onchange: (e) => save(r, { tool: e.target.value }) }, options(S.tools, r.tool))),
+          h("div", { class: "col", style: "flex: 1 1 140px; gap: 6px" }, h("label", { for: `model-${r.id}` }, h("strong", { class: "small" }, "模型")), h("select", { id: `model-${r.id}`, onchange: (e) => save(r, { model: e.target.value }) }, options(S.models[r.tool], r.model))),
+          h("div", { class: "col", style: "flex: 1 1 110px; gap: 6px" }, h("label", { for: `effort-${r.id}` }, h("strong", { class: "small" }, "Effort")), h("select", { id: `effort-${r.id}`, onchange: (e) => save(r, { effort: e.target.value }) }, options(S.efforts[r.tool], r.effort)))),
+        // Pane or headless is the page's mode switch; the role keeps only the access a headless task of its starts with.
+        r.worker ? h("div", { class: "col", style: "gap: 6px" },
+          h("div", { class: "row", style: "align-items: flex-end" },
+            h("div", { class: "col", style: "flex: 1 1 150px; gap: 6px" }, h("label", { for: `access-${r.id}` }, h("strong", { class: "small" }, "headless 模式的預設權限")),
+              h("select", { id: `access-${r.id}`, onchange: (e) => save(r, { access: e.target.value }) }, options(Object.entries(ACCESS_LABEL).map(([value, label]) => ({ value, label })), r.access ?? "read")))),
+          h("p", { class: "faint small" }, [ACCESS_HINT[r.access ?? "read"], "Herdr pane 還是 headless，由頁面頂部的模式決定。"].join(" "))) : null,
+        h("div", { class: "col", style: "gap: 6px" }, h("strong", { class: "small" }, "使用的 skill"),
+          r.skills.length ? h("div", { class: "row", style: "gap: 8px" }, r.skills.map((s) => h("span", { class: "chip skill" }, s, h("button", { type: "button", class: "x", "aria-label": `移除 ${s}`, onclick: () => save(r, { skills: r.skills.filter((x) => x !== s) }) }, "×")))) : h("span", { class: "muted small" }, "沒有")),
+        r.suggest.length ? h("div", { class: "col", style: "gap: 6px" }, h("strong", { class: "small" }, "建議加入"), h("div", { class: "row", style: "gap: 8px" }, r.suggest.map((s) => h("button", { type: "button", class: "dashed", style: "min-height: 36px; border-radius: 999px; padding: 0 12px", onclick: () => save(r, { skills: [...r.skills, s] }) }, `加入 ${s}`)))) : null,
+        rest.length ? h("div", { class: "col", style: "gap: 6px" }, h("label", { for: `add-${r.id}` }, h("strong", { class: "small" }, "加入其他已安裝的 skill")), h("select", { id: `add-${r.id}`, onchange: (e) => e.target.value && save(r, { skills: [...r.skills, e.target.value] }) }, h("option", { value: "" }, "選擇 skill"), rest.map((s) => h("option", { value: s }, s)))) : null,
+        r.custom ? h("div", { class: "row end" }, h("button", { type: "button", class: "sm ghost", onclick: () => { if (confirm(tr(`刪除「${r.name}」這個角色？`))) act(() => api("DELETE", `/api/roles/${r.id}`)); } }, "刪除這個角色")) : null) : null);
+  };
+  // Highest first: the chair runs meetings, a head per department supervises and checks, the workers do the work.
+  const levels = [["主持", S.roles.filter((r) => r.id === "host")], ["部門主管", S.roles.filter((r) => r.id === "head")], ["人手", S.roles.filter((r) => r.worker)]].filter(([, l]) => l.length);
+  const addButton = h("button", { type: "button", class: "sm dashed", onclick: openNewRole }, "＋ 新增角色");
+  const allOpen = S.roles.every((r) => openRoles.has(r.id));
+  put($("view-roles"),
+    h("div", { class: "row between" }, h("p", { class: "muted", style: "flex: 1 1 400px" }, "每個角色預設用哪個 provider、模型和 effort，以及用哪些 skill，由上至下是辦公室的架構。按角色展開來改。個別任務和會議可以另選。"),
+      h("div", { class: "row", style: "gap: 8px" }, addButton,
+        h("button", { type: "button", class: "sm", onclick: () => { S.roles.forEach((r) => (allOpen ? openRoles.delete(r.id) : openRoles.add(r.id))); localStorage.setItem("openRoles", JSON.stringify([...openRoles])); renderRoles(); } }, allOpen ? "全部收起" : "全部展開"))),
+    h("div", { class: "org" }, levels.map(([name, list], i) => [
+      i ? h("span", { class: "link", "aria-hidden": "true" }) : null,
+      h("div", { class: "level-name" }, name),
+      h("div", { class: `level${list.length > 1 ? " many" : ""}` }, list.map(card)),
+    ])));
+}
+
+// ---- skills: every installed skill, what it does, and which roles use it ----
+let skillFilter = { text: "", where: "all" };
+const openSkills = new Set();
+function renderSkills() {
+  const list = S.skills ?? [];
+  const usedBy = (name) => S.roles.filter((r) => r.skills.includes(name));
+  const shown = list.filter((k) => {
+    const t = skillFilter.text.trim().toLowerCase();
+    if (t && !`${k.name} ${k.description}`.toLowerCase().includes(t)) return false;
+    if (skillFilter.where === "unused") return !usedBy(k.name).length;
+    if (skillFilter.where === "used") return usedBy(k.name).length > 0;
+    return skillFilter.where === "all" || k.tools.includes(skillFilter.where);
+  });
+  const toggle = (r, name) => act(() => api("POST", `/api/roles/${r.id}`, { skills: r.skills.includes(name) ? r.skills.filter((x) => x !== name) : [...r.skills, name] }));
+  const wheres = [["all", `全部（${list.length}）`], ["used", "有角色在用"], ["unused", "沒有角色用"], ...[...new Set(list.flatMap((k) => k.tools))].map((t) => [t, t])];
+  const focused = document.activeElement?.id === "skill-search";
+  put($("view-skills"),
+    h("p", { class: "muted" }, `你裝了 ${list.filter((k) => !k.builtin).length} 個 skill${list.some((k) => k.builtin) ? `，另有 Codex 內建 ${list.filter((k) => k.builtin).length} 個` : ""}。`, "按角色名稱就加入或移除那個角色的 skill；虛線框是建議給那個角色的。為任務新開的 session，會在指示中收到它角色的 skill。"),
+    h("div", { class: "row", style: "gap: 10px" },
+      h("input", { type: "text", id: "skill-search", "aria-label": "搜尋 skill", placeholder: "搜尋名稱或說明…", value: skillFilter.text, style: "flex: 1 1 260px; width: auto", oninput: (e) => { skillFilter.text = e.target.value; renderSkills(); } }),
+      h("div", { class: "seg", role: "group", "aria-label": "篩選" }, wheres.map(([k, l]) => h("button", { type: "button", "aria-pressed": skillFilter.where === k ? "true" : "false", onclick: () => { skillFilter.where = k; renderSkills(); } }, l)))),
+    !list.length ? h("div", { class: "card" }, h("p", { class: "muted" }, "沒有找到已安裝的 skill。office 會在 ~/.claude/skills、~/.codex/skills 和 ~/.agents/skills 尋找。"))
+      : !shown.length ? h("p", { class: "muted" }, "沒有符合的 skill。")
+      : h("div", { class: "skill-list" }, shown.map((k) => {
+        const open = openSkills.has(k.name);
+        return h("article", { class: `card skill-card${open ? " open" : ""}` },
+          h("div", { class: "row between", style: "gap: 6px" }, h("strong", {}, k.name), h("span", { class: "row", style: "gap: 4px" }, k.tools.map((t) => h("span", { class: "chip" }, t)))),
+          k.description ? h("p", { class: "muted small" }, k.description) : h("p", { class: "faint small" }, "（沒有說明）"),
+          k.description.length > 140 ? h("button", { type: "button", class: "link small", style: "align-self: flex-start", onclick: () => { open ? openSkills.delete(k.name) : openSkills.add(k.name); renderSkills(); } }, open ? "收起" : "看全部說明") : null,
+          h("div", { class: "row", style: "gap: 6px" }, S.roles.map((r) => h("button", { type: "button", class: `role-toggle${!r.skills.includes(k.name) && r.suggest.includes(k.name) ? " suggest" : ""}`, "aria-pressed": r.skills.includes(k.name) ? "true" : "false",
+            title: r.skills.includes(k.name) ? `從${r.name}移除` : `加入給${r.name}`, onclick: () => toggle(r, k.name) }, r.name))));
+      })));
+  if (focused) { const i = $("skill-search"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+
+// ---- what a finished task's agent said; and the user's decision when a head could not settle it ----
+// A task's result. A headless run shows what it has done step by step, read again every few seconds while it works;
+// once it has stopped it can be taken over in a Herdr pane, on its own session.
+const STEP_MARK = { say: "💬", think: "💭", tool: "▸", note: "ⓘ", error: "⚠", done: "✓" };
+// The alert theme marks steps with plain shapes instead of emoji.
+const STEP_MARK_ALERT = { say: "▶", think: "◇", tool: "■", note: "・", error: "▲", done: "◆" };
+const stepMark = (kind) => (document.documentElement.dataset.theme === "alert" ? STEP_MARK_ALERT : STEP_MARK)[kind] ?? "・";
+let resultShown = 0; // which opening of the dialog is current, so a late refresh of an earlier one is dropped
+async function openResult(n, { again = false } = {}) {
+  const body = $("result-body");
+  const shown = again ? resultShown : ++resultShown;
+  if (!again) { put(body, h("p", { class: "muted" }, "讀取中…")); $("result-dialog").showModal(); }
+  const close = h("button", { type: "button", onclick: () => $("result-dialog").close() }, "關閉");
+  try {
+    const r = await api("GET", `/api/tasks/${n.task}/result`);
+    if (shown !== resultShown || !$("result-dialog").open) return;
+    // Opened while it worked: what it can do now follows where it stands now.
+    const kind = r.headless && n.kind === "view" ? (r.status === "done" ? "accept" : r.status === "failed" ? "failed" : "view") : n.kind;
+    const old = body.querySelector(".steps");
+    const atEnd = !old || old.scrollTop + old.clientHeight >= old.scrollHeight - 8;
+    const note = h("input", { type: "text", id: "rework-note", placeholder: "留空就用主管的退回原因" });
+    const steps = r.headless ? h("ol", { class: "steps", "aria-label": "執行過程" },
+      (r.steps ?? []).length ? r.steps.map((x) => h("li", { class: `step ${x.kind}` }, h("span", { class: "mark", "aria-hidden": "true" }, stepMark(x.kind)), h("span", x.kind === "say" || x.kind === "think" ? { translate: "no" } : {}, x.text)))
+      : h("li", { class: "step" }, h("span", { class: "muted" }, "還沒有任何步驟。"))) : null;
+    put(body,
+      h("h2", { id: "result-title", class: "big" }, r.title),
+      kind === "escalated" ? h("div", { class: "ask" }, h("strong", { class: "small", style: "display: block; color: var(--warn)" }, "主管最後一次退回的原因"), n.reason || "（沒有說明）") : null,
+      r.headless ? [
+        h("p", { class: "muted small row between" }, h("span", {}, r.status === "working" ? "執行過程（每 2 秒更新；headless 不能中途插話）" : "執行過程"), r.takenOver ? h("span", { class: "chip" }, `已在 ${r.takenOver} 接手`) : null),
+        steps,
+        r.status === "working" ? null : [h("p", { class: "muted small" }, "最後回覆"), h("pre", {}, r.result)],
+      ] : [h("p", { class: "muted small" }, `${r.pane} 最後顯示的內容`), h("pre", {}, r.result || "這個 pane 現在沒有內容。")],
+      kind === "escalated" ? field("rework-note", "給執行者的指示", "（退回重做時用）", note) : null,
+      h("div", { class: "row end" }, close,
+        r.headless ? null : h("button", { type: "button", onclick: () => act(() => api("POST", "/api/focus", { pane: n.pane })) }, "前往這個 pane"),
+        r.takenOver ? h("button", { type: "button", onclick: () => act(() => api("POST", "/api/focus", { pane: r.takenOver })) }, "前往接手的 pane") : null,
+        r.canTakeOver ? h("button", { type: "button", title: "在 Herdr 開一個 pane，接着這次執行的對話繼續做", onclick: async () => { const x = await act(() => api("POST", `/api/tasks/${n.task}/takeover`, { run: r.run })); if (x) openResult(n, { again: true }); } }, "在 Herdr 接手") : null,
+        kind === "escalated" ? h("button", { type: "button", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/rework`, { note: note.value }))) $("result-dialog").close(); } }, "退回重做") : null,
+        // A headless run: only a finished one can be accepted, only a failed one sent again, and both name the run shown.
+        r.headless && r.status === "working" ? h("button", { type: "button", onclick: () => act(() => api("POST", `/api/tasks/${n.task}/stop`, { run: r.run })) }, "停止")
+        : kind === "failed" || (r.headless && r.status === "failed") ? [
+          r.headless ? h("button", { type: "button", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/dismiss`, { run: r.run }))) $("result-dialog").close(); } }, "不要了") : null,
+          r.headless ? h("button", { type: "button", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/resend`, { run: r.run, as: "pane" }))) $("result-dialog").close(); } }, "改用 Herdr pane 重新派出") : null,
+          h("button", { type: "button", class: "primary", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/resend`, { run: r.run }))) $("result-dialog").close(); } }, r.headless ? "再用 headless 派出" : "重新派出")]
+        : kind === "view" ? null
+        : [
+          // Only a pane the office opened for this task alone; a borrowed or shared one is never offered.
+          kind === "accept" && !n.meeting ? h("button", { type: "button", title: "寫下還差甚麼，送回同一個 session 接着做", onclick: () => { follow.set(n.task, follow.get(n.task) ?? ""); $("result-dialog").close(); show("office"); setTimeout(() => $(`follow-${n.task}`)?.focus(), 0); } }, "✗ 未完成，接着做") : null,
+          kind === "accept" && r.closable ? h("button", { type: "button", title: `驗收後關閉 ${r.pane}（它的對話會一起關掉）`, onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/accept`, { close: true }))) $("result-dialog").close(); } }, "驗收並關閉 pane") : null,
+          h("button", { type: "button", class: "primary", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/accept`, r.headless ? { run: r.run } : undefined))) $("result-dialog").close(); } }, kind === "escalated" ? "當作通過" : "驗收")]));
+    const list = body.querySelector(".steps");
+    if (list) list.scrollTop = atEnd ? list.scrollHeight : old.scrollTop;
+    if (r.headless && r.status === "working") setTimeout(() => { if (shown === resultShown && $("result-dialog").open) openResult(n, { again: true }); }, 2000);
+  } catch (e) { if (shown === resultShown) put(body, h("p", {}, e.message), h("div", {}, close)); }
+}
+
+const TITLES = { office: "辦公室", meeting: "會議", dept: "部門安排", queue: "待派任務", roles: "角色設定", skills: "Skill" };
+function header() {
+  const c = S.counts;
+  $("page-title").textContent = view === "dept" && deptRepo ? `${repoName(deptRepo)}　部門安排` : TITLES[view];
+  $("counts").textContent = `${c.repos} 個部門　${c.agents} 個 session`;
+  put($("mode-switch"), modeSwitch());
+  $("demo-note").hidden = !S.demo;
+  $("call-meeting").disabled = Boolean(S.demo);
+  $("call-meeting").title = S.demo ? "會議要真的 session，示範模式不能開" : "";
+  $("nav-needs").hidden = !c.needsYou;
+  $("nav-needs").textContent = c.needsYou;
+  const live = S.meetings.find((m) => m.status !== "closed");
+  $("nav-meeting").hidden = !live;
+  $("nav-meeting").textContent = live ? (live.status === "gathering" ? "未開始" : "進行中") : "";
+  $("nav-skills").hidden = !S.skills?.length;
+  $("nav-skills").textContent = S.skills?.length ?? "";
+  $("nav-queue").hidden = !c.queued && view !== "queue";
+  $("nav-queue").textContent = `待派任務（${c.queued}）`;
+  document.title = c.needsYou ? `(${c.needsYou}) 等你處理 · AI 辦公室` : "AI 辦公室";
+  for (const b of document.querySelectorAll("nav [data-view]")) b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+}
+// The page shown is kept in the address (#roles, #meeting/m2, #dept/r1), so a reload, which happens whenever the
+// office restarts after an update, comes back to the same page instead of the office.
+function remember() {
+  const extra = view === "meeting" ? meetingId : view === "dept" ? deptRepo : null;
+  const want = `#${[view, extra].filter(Boolean).join("/")}`;
+  if (location.hash !== want) history.replaceState(null, "", want);
+}
+function fromAddress() {
+  const [v, extra] = decodeURIComponent(location.hash.slice(1)).split("/");
+  if (!["office", "meeting", "dept", "queue", "roles", "skills"].includes(v)) return false;
+  view = v;
+  if (v === "meeting") meetingId = extra || null;
+  if (v === "dept" && extra) deptRepo = extra;
+  return true;
+}
+fromAddress();
+// The address changed by hand, or by the browser's back and forward: show that page.
+window.addEventListener("hashchange", () => { if (fromAddress()) render(); });
+function render() {
+  if (!S) return;
+  remember();
+  header();
+  for (const name of ["office", "meeting", "dept", "queue", "roles", "skills"]) $(`view-${name}`).hidden = name !== view;
+  ({ office: renderOffice, meeting: renderMeeting, dept: renderDept, queue: renderQueue, roles: renderRoles, skills: renderSkills })[view]();
+}
+
+let pageVersion = null;
+async function poll() {
+  try {
+    const res = await fetch("/api/state", { headers: { "X-Office-Token": TOKEN } });
+    // The server restarted after an update (its token changed), or this page itself was updated: load it afresh.
+    if (res.status === 403) return location.reload();
+    const next = await res.json();
+    if (!res.ok) throw new Error(next.error || res.statusText);
+    if (pageVersion !== null && next.pageVersion !== pageVersion) return location.reload();
+    pageVersion = next.pageVersion;
+    S = next;
+    if (S.errors?.length || S.notes?.length) say([...(S.errors ?? []), ...(S.notes ?? [])].join("\n"));
+    // A view is not redrawn while one of its fields is in use, so a poll never takes typed text or a choice away.
+    const busy = document.activeElement && ["SELECT", "TEXTAREA", "INPUT"].includes(document.activeElement.tagName) && !document.activeElement.closest("dialog");
+    if (busy) header(); else render();
+  } catch (e) { say(`讀取失敗：${e.message}`); }
+}
+for (const b of document.querySelectorAll("nav [data-view]")) b.addEventListener("click", () => show(b.dataset.view));
+$("add-repo").addEventListener("click", () => openRepo());
+// The page's theme, kept in this browser. The button shows the one in use and moves to the next.
+const THEMES = [["default", "預設"], ["alert", "紫綠警戒"]];
+function applyTheme(k) {
+  const [key, name] = THEMES.find(([x]) => x === k) ?? THEMES[0];
+  key === "default" ? document.documentElement.removeAttribute("data-theme") : document.documentElement.setAttribute("data-theme", key);
+  localStorage.setItem("theme", key);
+  $("theme").textContent = `🎨 主題：${name}`;
+  $("theme").setAttribute("aria-label", `畫面主題：${name}，按一下換下一個`);
+  if (S) render();
+}
+applyTheme(localStorage.getItem("theme"));
+$("theme").addEventListener("click", () => { const i = THEMES.findIndex(([x]) => x === (localStorage.getItem("theme") ?? "default")); applyTheme(THEMES[(i + 1) % THEMES.length][0]); });
+$("call-meeting").addEventListener("click", () => openMeeting());
+$("open-task").addEventListener("click", () => openTask());
+langButton();
+$("lang").addEventListener("click", () => { localStorage.setItem("lang", LANGS.find(([k]) => k !== lang)[0]); location.reload(); });
+loadWords().then(() => { watchWords(); poll(); });
+setInterval(poll, 5000);
+</script>
+</body>
+</html>
