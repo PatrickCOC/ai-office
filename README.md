@@ -13,12 +13,12 @@ A local web page that turns your repos into **departments** and your AI coding s
 node bin/office.mjs --demo
 ```
 
-Then open **http://127.0.0.1:8787/**. Demo mode needs only Node 22: no Herdr, no AI tool, nothing spent. It starts a made-up office in a temporary folder, with two departments, a few pretend sessions (one working, one idle, one waiting for your confirmation) and two tasks under way. Pretend sessions work for a few seconds and reply with canned text; headless runs play back their steps one by one. You can open tasks, watch a headless run, accept (✓ 通過) or send back (✗ 未完成) a finished task, switch between Herdr and headless mode, and change the theme. Meetings need real sessions and are not available in demo mode. The demo always uses the built-in art. Its made-up departments, tasks and replies are in English or Chinese, following your system's language; `--lang en` or `--lang zh` chooses. Press **🌐 English** / **🌐 中文** in the sidebar to switch the page itself.
+Then open **http://127.0.0.1:8787/**. Demo mode needs only Node 22: no Herdr, no AI tool, nothing spent. Real use needs Herdr; see [Requirements](#requirements). It starts a made-up office in a temporary folder, with two departments, a few pretend sessions (one working, one idle, one waiting for your confirmation) and two tasks under way. Pretend sessions work for a few seconds and reply with canned text; headless runs play back their steps one by one. You can open tasks, watch a headless run, accept (✓ 通過) or send back (✗ 未完成) a finished task, switch between Herdr and headless mode, and change the theme. Meetings need real sessions and are not available in demo mode. The demo always uses the built-in art. Its made-up departments, tasks and replies are in English or Chinese, following your system's language; `--lang en` or `--lang zh` chooses. Press **🌐 English** / **🌐 中文** in the sidebar to switch the page itself.
 
 ## Requirements
 
 - **Node 22** or later.
-- **Herdr**, with the office started inside one of its panes, for tasks in panes and for meetings.
+- **[Herdr](https://herdr.dev)** (tested with 0.9.3), with the office started inside one of its panes. Real use always needs it, even if you only run tasks headless: the office checks for Herdr when it starts and stops if it is missing. Only demo mode runs without it.
 - At least one of these CLIs, installed and signed in: `claude`, `codex`, `grok`, `agy`. Headless runs use `claude` or `codex`.
 
 ## Start up
