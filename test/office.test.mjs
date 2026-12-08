@@ -278,6 +278,33 @@ test("pickIdle takes a free session of the task's provider inside the repo", () 
   assert.equal(pickIdle(t, repo, agents, ["w1:p2"]), null); // the only other free one is Claude, not Codex
 });
 
+test("a task for one repo can name the idle session it goes to; changing who does it forgets that session", () => {
+  let { state } = openTasks(withRepos(), [
+    { what: "x", repos: ["r1"], role: "dev", tool: "claude", reuse: true, idlePane: "w1:p1" },
+    { what: "y", repos: ["r1"], role: "dev", idlePane: "w1:p1" }, // not for an existing session: nothing to name
+  ], { now: NOW });
+  assert.deepEqual(state.tasks.map((t) => t.idlePane), ["w1:p1", null]);
+  assert.equal(updateTask(state, "t1", { tool: "codex" }).tasks[0].idlePane, null);
+  assert.equal(updateTask(state, "t1", { reuse: false }).tasks[0].idlePane, null);
+  assert.equal(updateTask(state, "t1", { idlePane: "w1:p9" }).tasks[0].idlePane, "w1:p9");
+  assert.throws(() => openTasks(withRepos(), [{ what: "z", repos: ["r1", "r2"], role: "dev", reuse: true, idlePane: "w1:p1" }], { now: NOW }), /一個部門/);
+});
+
+test("pickIdle takes the session the task names while it is free, else another of the same provider", () => {
+  const { task: t, repo } = task();
+  const agents = [idle("w1:p1", "codex"), idle("w1:p2", "codex")];
+  assert.equal(pickIdle({ ...t, idlePane: "w1:p2" }, repo, agents, []), "w1:p2");
+  assert.equal(pickIdle({ ...t, idlePane: "w1:p2" }, repo, agents, ["w1:p2"]), "w1:p1");
+});
+
+test("the office marks which sessions in a repo are free to take a task", () => {
+  const { state } = openTasks(withRepos(), [{ what: "x", repos: ["r1"], role: "dev" }], { now: NOW });
+  const delivered = { ...state, tasks: state.tasks.map((t) => ({ ...t, status: "delivered", pane: "w1:p3", meeting: "m1" })) };
+  const agents = [idle("w1:p1", "claude"), idle("w1:p2", "codex", "working"), idle("w1:p3", "codex", "done")];
+  const v = officeView(delivered, { agents, workspaces: WS, now: NOW, seen: new Map() });
+  assert.deepEqual(Object.fromEntries(v.rooms[0].agents.map((a) => [a.pane, a.free])), { "w1:p1": true, "w1:p2": false, "w1:p3": false });
+});
+
 test("dispatch to an existing session is one prompt to its pane: no new pane, no tool start", () => {
   const { task: t, repo, role } = task();
   const plan = dispatchPlan({ ...t, reuse: true }, { repo, role, message: "MSG", workspaces: WS, agents: AGENTS, pane: "w1:p2" });

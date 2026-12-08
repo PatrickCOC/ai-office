@@ -7,8 +7,11 @@ import { join } from "node:path";
 import { startOffice } from "../bin/office.mjs";
 
 // stop and identify stand in for the system: no test ends a real process or asks the system about one.
-async function office(t, { agents = [], failOn, output = "", plan = () => [], ready = () => null, totals = () => null, launch, alive, stop, identify = () => "start-1", trust = () => ({ claude: new Set(["*"]), codex: new Set(["*"]) }) } = {}) {
+async function office(t, { agents = [], failOn, output = "", plan = () => [], ready = () => null, totals = () => null, launch, alive, stop, identify = () => "start-1", trust = () => ({ claude: new Set(["*"]), codex: new Set(["*"]) }), claudeDir } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "office-test-"));
+  // Claude Code's folder for the office: a scratch one, so no test touches the real ~/.claude.
+  claudeDir ??= join(dir, "claude");
+  mkdirSync(claudeDir, { recursive: true });
   const repo = join(dir, "game");
   mkdirSync(join(repo, ".git"), { recursive: true });
   writeFileSync(join(repo, ".git", "HEAD"), "ref: refs/heads/main\n");
@@ -22,7 +25,7 @@ async function office(t, { agents = [], failOn, output = "", plan = () => [], re
     return { result: {} };
   };
   const stopped = [];
-  const options = { plan, ready, totals, ...(launch ? { launch } : {}), ...(alive ? { alive } : {}), stop: (pid) => { stopped.push(pid); return stop ? stop(pid) : true; }, identify, grok: async () => [], agy: async () => [], context: () => null, port: 0, dataFile: join(dir, "office.json"), trust, source: () => ({ agents: live, workspaces: [] }), run, read: () => output, settleMs: 0, skills: () => ["test-driven-development", "systematic-debugging", "verification-before-completion"] };
+  const options = { claudeDir, plan, ready, totals, ...(launch ? { launch } : {}), ...(alive ? { alive } : {}), stop: (pid) => { stopped.push(pid); return stop ? stop(pid) : true; }, identify, grok: async () => [], agy: async () => [], context: () => null, port: 0, dataFile: join(dir, "office.json"), trust, source: () => ({ agents: live, workspaces: [] }), run, read: () => output, settleMs: 0, skills: () => ["test-driven-development", "systematic-debugging", "verification-before-completion"] };
   const servers = [];
   t.after(() => { for (const x of servers) x.close(); rmSync(dir, { recursive: true, force: true }); });
   // An office on the data file: a second one stands for the office after a restart.
@@ -38,7 +41,7 @@ async function office(t, { agents = [], failOn, output = "", plan = () => [], re
     return { api, base };
   };
   const first = await connect();
-  return { dir, repo, calls, live, stopped, ...first, restart: async () => { servers[0].close(); return connect(); } };
+  return { dir, repo, claudeDir, calls, live, stopped, ...first, restart: async () => { servers[0].close(); return connect(); } };
 }
 
 test("the API refuses calls without the page's token", async (t) => {
@@ -154,6 +157,59 @@ test("a pane the office opened for a task can be closed as the task is accepted;
   assert.equal((await o.api("GET", "/api/state")).body.needsYou.find((n) => n.task === "t2")?.kind, "accept");
 });
 
+test("direct pane close requires authentication and a live pane, and closes a borrowed session without accepting its task", async (t) => {
+  const o = await office(t);
+  await o.api("POST", "/api/repos", { path: o.repo });
+  o.live.push({ agent: "codex", agent_status: "idle", pane_id: "w1:p4", workspace_id: "w1", cwd: o.repo });
+  await o.api("POST", "/api/tasks", { tasks: [{ what: "x", repos: ["r1"], role: "dev", reuse: true, immediate: true }] });
+  assert.equal((await o.api("POST", "/api/panes/close", { pane: "w1:p4" }, {})).status, 403);
+  for (const pane of [null, {}, "--all", "w1:p99"]) {
+    assert.equal((await o.api("POST", "/api/panes/close", { pane })).status, 400);
+  }
+  assert.ok(!o.calls.some((c) => c[0] === "pane" && c[1] === "close"));
+  const closed = await o.api("POST", "/api/panes/close", { pane: "w1:p4" });
+  assert.equal(closed.status, 200);
+  assert.equal(closed.body.ok, true);
+  assert.deepEqual(o.calls.filter((c) => c[0] === "pane" && c[1] === "close"), [["pane", "close", "w1:p4"]]);
+  const data = JSON.parse(readFileSync(join(o.dir, "office.json"), "utf8"));
+  assert.equal(data.tasks[0].status, "closed");
+  assert.ok(data.tasks[0].closedAt);
+  // Herdr no longer reports the pane on the next refresh.
+  o.live.length = 0;
+  assert.equal((await o.api("GET", "/api/state")).body.rooms[0].agents.length, 0);
+  assert.equal((await o.api("POST", "/api/panes/close", { pane: "w1:p4" })).status, 400);
+});
+
+test("direct pane close rechecks resident and meeting protection on the server", async (t) => {
+  const o = await office(t);
+  await o.api("POST", "/api/repos", { path: o.repo });
+  o.live.push({ agent: "codex", agent_status: "idle", pane_id: "w1:p4", workspace_id: "w1", cwd: o.repo });
+  const file = join(o.dir, "office.json");
+  const initial = JSON.parse(readFileSync(file, "utf8"));
+  for (const patch of [
+    { sessions: { host: { pane: "w1:p4" }, heads: {} } },
+    { sessions: { host: null, heads: { r1: { pane: "w1:p4" } } } },
+    { tasks: [{ id: "t1", pane: "w1:p4", meeting: "m1", status: "delivered" }] },
+  ]) {
+    writeFileSync(file, JSON.stringify({ ...initial, ...patch }));
+    const r = await o.api("POST", "/api/panes/close", { pane: "w1:p4" });
+    assert.equal(r.status, 400);
+    assert.match(r.body.error, /主持|主管|會議任務/);
+  }
+  assert.ok(!o.calls.some((c) => c[0] === "pane" && c[1] === "close"));
+});
+
+test("direct pane close reports Herdr failure without marking its task closed", async (t) => {
+  const o = await office(t, { failOn: ["pane", "close"] });
+  await o.api("POST", "/api/repos", { path: o.repo });
+  o.live.push({ agent: "codex", agent_status: "idle", pane_id: "w1:p4", workspace_id: "w1", cwd: o.repo });
+  await o.api("POST", "/api/tasks", { tasks: [{ what: "x", repos: ["r1"], role: "dev", reuse: true, immediate: true }] });
+  const r = await o.api("POST", "/api/panes/close", { pane: "w1:p4" });
+  assert.equal(r.status, 400);
+  assert.match(r.body.error, /herdr 失敗/);
+  assert.equal(JSON.parse(readFileSync(join(o.dir, "office.json"), "utf8")).tasks[0].status, "dispatched");
+});
+
 test("a pane task found not finished goes back to the same pane with only what is missing, then waits for acceptance again", async (t) => {
   const o = await office(t, { output: "做了一半" });
   await o.api("POST", "/api/repos", { path: o.repo });
@@ -215,6 +271,65 @@ test("a task for an existing session goes to an idle agent in the repo with a si
   assert.match(o.calls[1][3], /^改一個錯字\n\n完成後簡短回報/);
   const [agent] = r.body.view.rooms[0].agents;
   assert.deepEqual([agent.pane, agent.role, agent.task], ["w1:p4", "開發", "t1"]);
+});
+
+test("a task meant for an idle session goes to one of the provider chosen, not the role's", async (t) => {
+  const o = await office(t);
+  await o.api("POST", "/api/repos", { path: o.repo });
+  o.live.push({ agent: "codex", agent_status: "idle", pane_id: "w1:p4", workspace_id: "w1", cwd: o.repo });
+  o.live.push({ agent: "claude", agent_status: "idle", pane_id: "w1:p5", workspace_id: "w1", cwd: o.repo });
+  const r = await o.api("POST", "/api/tasks", { tasks: [{ what: "x", repos: ["r1"], role: "dev", tool: "claude", reuse: true, immediate: true }] });
+  assert.deepEqual([r.body.errors, r.body.notes], [[], []]);
+  assert.deepEqual(o.calls.filter((c) => c[1] === "prompt").map((c) => c[2]), ["w1:p5"]);
+});
+
+test("a task goes to the idle session the user picked, and says so when that one is no longer free", async (t) => {
+  const o = await office(t);
+  await o.api("POST", "/api/repos", { path: o.repo });
+  o.live.push({ agent: "codex", agent_status: "idle", pane_id: "w1:p4", workspace_id: "w1", cwd: o.repo });
+  o.live.push({ agent: "codex", agent_status: "idle", pane_id: "w1:p5", workspace_id: "w1", cwd: o.repo });
+  const r = await o.api("POST", "/api/tasks", { tasks: [{ what: "x", repos: ["r1"], role: "dev", tool: "codex", reuse: true, idlePane: "w1:p5", immediate: true }] });
+  assert.deepEqual([r.body.errors, r.body.notes], [[], []]);
+  assert.deepEqual(o.calls.filter((c) => c[1] === "prompt").map((c) => c[2]), ["w1:p5"]);
+  o.live[1].agent_status = "working";
+  const again = await o.api("POST", "/api/tasks", { tasks: [{ what: "y", repos: ["r1"], role: "dev", tool: "codex", reuse: true, idlePane: "w1:p5", immediate: true }] });
+  assert.match(again.body.notes[0], /t2：你選的 session（w1:p5）已經不閒置，改派給 w1:p4/);
+  assert.deepEqual(o.calls.filter((c) => c[1] === "prompt").map((c) => c[2]), ["w1:p5", "w1:p4"]);
+});
+
+test("the office sets Claude's status line up to save its quota, and gives the user's own back", async (t) => {
+  const claudeDir = mkdtempSync(join(tmpdir(), "claude-dir-"));
+  t.after(() => rmSync(claudeDir, { recursive: true, force: true }));
+  const mine = { statusLine: { type: "command", command: "my line", padding: 1 }, theme: "dark" };
+  writeFileSync(join(claudeDir, "settings.json"), JSON.stringify(mine, null, 2));
+  const o = await office(t, { claudeDir });
+  assert.equal((await o.api("GET", "/api/state")).body.claudeStatusLine, "other");
+  const r = await o.api("POST", "/api/claude-quota/setup");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.claudeStatusLine, "office");
+  const now = JSON.parse(readFileSync(join(claudeDir, "settings.json"), "utf8"));
+  assert.match(now.statusLine.command, /claude-statusline\.mjs"$/);
+  assert.deepEqual([now.theme, now.statusLine.padding], ["dark", 1]);
+  assert.deepEqual(JSON.parse(readFileSync(join(claudeDir, "office-statusline.json"), "utf8")).previous, mine.statusLine);
+  const backup = readdirSync(claudeDir).find((f) => f.startsWith("settings.json.office-backup-"));
+  assert.deepEqual(JSON.parse(readFileSync(join(claudeDir, backup), "utf8")), mine);
+  assert.match((await o.api("POST", "/api/claude-quota/setup")).body.error, /已經設定/);
+  const back = await o.api("POST", "/api/claude-quota/restore");
+  assert.equal(back.body.claudeStatusLine, "other");
+  assert.deepEqual(JSON.parse(readFileSync(join(claudeDir, "settings.json"), "utf8")), mine);
+});
+
+test("Claude settings the office cannot read are left as they are", async (t) => {
+  const o = await office(t);
+  const { claudeDir } = o;
+  writeFileSync(join(claudeDir, "settings.json"), "{ not json");
+  assert.match((await o.api("POST", "/api/claude-quota/setup")).body.error, /讀不懂/);
+  assert.equal(readFileSync(join(claudeDir, "settings.json"), "utf8"), "{ not json");
+  // No settings yet: one is made with only the status line.
+  rmSync(join(claudeDir, "settings.json"));
+  assert.equal((await o.api("GET", "/api/state")).body.claudeStatusLine, "none");
+  await o.api("POST", "/api/claude-quota/setup");
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(claudeDir, "settings.json"), "utf8"))), ["statusLine"]);
 });
 
 test("when no session is idle, a task meant for one opens a new pane instead and says so", async (t) => {

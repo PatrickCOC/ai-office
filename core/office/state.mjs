@@ -120,7 +120,7 @@ export function migrate(state) {
     return kept ? { ...f, tool: kept.tool, model: kept.model, effort: kept.effort, skills: kept.skills, avatar: kept.avatar ?? f.avatar, ...(f.worker ? { run: kept.run ?? f.run, access: kept.access ?? f.access } : {}) } : f;
   }).concat(old.filter((r) => r.id !== "lead" && !fresh.some((f) => f.id === r.id)).map((r) => ({ ...r, worker: r.worker ?? true, run: r.run ?? "pane", access: r.access ?? "read" })));
   const roleModel = (t) => { const r = roles.find((x) => x.id === t.role); return r && r.tool === t.tool ? r.model : defaultModel(t.role, t.tool); };
-  const tasks = state.tasks.map((t) => (t.role === "lead" ? { ...t, role: "dev" } : t)).map((t) => ({ ...t, model: t.model ?? roleModel(t), effort: t.effort ?? "", reuse: t.reuse ?? false }))
+  const tasks = state.tasks.map((t) => (t.role === "lead" ? { ...t, role: "dev" } : t)).map((t) => ({ ...t, model: t.model ?? roleModel(t), effort: t.effort ?? "", reuse: t.reuse ?? false, idlePane: t.idlePane ?? null }))
     // From before runs had ids: the run gets one, so the page can name it; a session borrowed then has no reliable
     // starting point for what the task used.
     .map((t) => (t.headless && !t.headless.run ? { ...t, runs: t.runs ?? 1, headless: { ...t.headless, run: `${t.id}-1` } } : t))
@@ -231,8 +231,9 @@ export function effortFor(state, roleId, tool) {
 
 const titleOf = (what) => { const line = what.trim().split(/\r?\n/)[0].trim(); return line.length > 60 ? `${line.slice(0, 59)}…` : line; };
 
-// inputs: [{ what, repos: [repo id], role, tool, model, effort, reuse, immediate }]. A task for several repos becomes one step per
-// repo. reuse: send it to a session that is already open and idle instead of starting a new one.
+// inputs: [{ what, repos: [repo id], role, tool, model, effort, reuse, idlePane, immediate }]. A task for several repos becomes one step per
+// repo. reuse: send it to a session that is already open and idle instead of starting a new one; idlePane: which one
+// (only for a task for one repo).
 // tool (the provider), model, effort: omitted to follow the role. Returns { state, created: [{ id, immediate }] }; the caller dispatches the
 // immediate ones.
 export function openTasks(state, inputs, { now }) {
@@ -246,6 +247,9 @@ export function openTasks(state, inputs, { now }) {
     const role = picked.id;
     const repoIds = cleanList(input.repos);
     for (const id of repoIds) find(state.repos, id, " repo");
+    // A session the user picked lives in one repo: a task for several cannot name one.
+    const idlePane = input.reuse && input.idlePane ? String(input.idlePane) : null;
+    if (idlePane && repoIds.length !== 1) throw new Error("選了某個閒置 session 的任務只能派給一個部門");
     const targets = repoIds.length ? repoIds : [null];
     const group = targets.length > 1 ? `g${++seq.group}` : null;
     targets.forEach((repoId, i) => {
@@ -262,7 +266,7 @@ export function openTasks(state, inputs, { now }) {
       const run = input.run == null ? (picked.run === "headless" && canHeadless(tool) ? "headless" : "pane") : checkRun(input.run, tool);
       const access = input.access == null ? picked.access ?? "read" : checkAccess(input.access);
       tasks.push({
-        id, what, title: titleOf(what), repoId, role, tool, model, effort, run, access, reuse: run === "pane" && Boolean(input.reuse), status: "queued", start: { type: "now" },
+        id, what, title: titleOf(what), repoId, role, tool, model, effort, run, access, reuse: run === "pane" && Boolean(input.reuse), idlePane: run === "pane" ? idlePane : null, status: "queued", start: { type: "now" },
         group, step: i + 1, steps: targets.length, createdAt: now, after: [...state.defaults.after], allow: [...state.defaults.allow],
       });
       created.push({ id, immediate: Boolean(input.immediate) && repoId !== null });
@@ -295,6 +299,9 @@ export function updateTask(state, id, patch) {
   if (patch.reuse !== undefined) next.reuse = Boolean(patch.reuse);
   // A headless run starts the tool's own program: there is no session to reuse.
   if (next.run === "headless") next.reuse = false;
+  // The session picked for it: as asked; forgotten when the task no longer goes to an idle session of that provider in that repo.
+  if (patch.idlePane !== undefined) next.idlePane = patch.idlePane ? String(patch.idlePane) : null;
+  if (!next.reuse || next.tool !== t.tool || next.repoId !== t.repoId) next.idlePane = null;
   // A quota hold, and the user's word to send anyway, were about the tool it had: another tool is weighed afresh.
   if (next.tool !== t.tool) { next.quotaHeld = null; next.sendAnyway = false; }
   // A chosen model or effort stays while the tool and role stay; otherwise the task follows its role again.

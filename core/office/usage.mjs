@@ -55,7 +55,8 @@ export function claudeContext(text) {
     try { e = JSON.parse(lines[i]); } catch { continue; }
     const u = e?.type === "assistant" ? e.message?.usage : null;
     if (!u) continue;
-    return { tokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), model: e.message.model ?? "" };
+    // Each reply also records the effort it was made with.
+    return { tokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), model: e.message.model ?? "", ...(e.effort ? { effort: e.effort } : {}) };
   }
   return null;
 }
@@ -80,11 +81,13 @@ export function grokQuota(reply) {
 // A Codex session's record (~/.codex/sessions/…/rollout-…-<session id>.jsonl): after each reply it adds a token_count
 // event with the context in use, the model's window and the plan's limits.
 export function codexRecord(text) {
-  let context = null, quota = [];
+  // turn: the model and effort of the latest turn_context, which Codex writes at the start of every turn.
+  let context = null, quota = [], turn = null;
   for (const line of String(text).split(/\r?\n/)) {
     let e;
     try { e = JSON.parse(line); } catch { continue; }
     const p = e?.payload;
+    if (e?.type === "turn_context" && p) { turn = { model: p.model ?? "", effort: p.effort ?? "" }; continue; }
     if (p?.type !== "token_count") continue;
     const at = Date.parse(e.timestamp ?? "");
     if (p.info?.last_token_usage) context = { tokens: p.info.last_token_usage.input_tokens ?? 0, window: p.info.model_context_window ?? null };
@@ -94,6 +97,7 @@ export function codexRecord(text) {
       resetsAt: w.resets_at ? w.resets_at * 1000 : null, savedAt: Number.isFinite(at) ? at : null,
     }));
   }
+  if (turn) context = { ...(context ?? { tokens: 0, window: null }), ...turn };
   return { context, quota };
 }
 
