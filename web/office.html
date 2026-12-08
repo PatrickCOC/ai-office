@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="office-token" content="__OFFICE_TOKEN__">
 <title>AI 辦公室</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='7' fill='%23111A2E' stroke='%236090FF' stroke-width='2'/%3E%3Crect x='7' y='6' width='18' height='21' rx='1.5' fill='%236090FF'/%3E%3Cg fill='%230B1120'%3E%3Crect x='9' y='9' width='4' height='3'/%3E%3Crect x='14' y='14' width='4' height='3'/%3E%3Crect x='19' y='14' width='4' height='3'/%3E%3Crect x='14' y='22' width='4' height='5'/%3E%3C/g%3E%3Cg fill='%2347C98A'%3E%3Crect x='14' y='9' width='4' height='3'/%3E%3Crect x='9' y='14' width='4' height='3'/%3E%3Crect x='9' y='19' width='4' height='3'/%3E%3C/g%3E%3Crect x='19' y='9' width='4' height='3' fill='%23FF9F4A'/%3E%3Crect x='19' y='19' width='4' height='3' fill='%23FF9F4A'/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #0B1120; --card: #111A2E; --raised: #16213A; --ink: #E7ECF5; --muted: #A3AEC4; --faint: #8591AA; --line: #26334F; --field: #687895;
@@ -40,10 +41,28 @@
   :root[data-theme="alert"] .needs { border: 2px solid var(--warn); padding-top: 22px; background: repeating-linear-gradient(135deg, var(--warn) 0 10px, #120A1F 10px 20px) top / 100% 8px no-repeat, var(--warn-bg); animation: alert-glow 2.4s ease-in-out infinite; }
   :root[data-theme="alert"] .needs h2 { font-size: 19px; letter-spacing: .04em; }
   :root[data-theme="alert"] .needs h2::before { content: "WARNING"; display: block; margin-bottom: 2px; font: 900 11px/1.2 var(--title-font); letter-spacing: .32em; color: var(--warn); }
+  :root[data-theme="alert"] .needs h2 { font-size: 22px; }
   :root[data-theme="alert"] .needs .item { border-left: 3px solid var(--warn); }
   :root[data-theme="alert"] .banner { border: 1px solid var(--warn); padding-left: 24px; background: repeating-linear-gradient(135deg, var(--warn) 0 6px, #120A1F 6px 12px) left / 10px 100% no-repeat, var(--warn-bg); font-weight: 600; }
   :root[data-theme="alert"] #banner::before { content: "WARNING"; display: block; font: 900 11px/1.4 var(--title-font); letter-spacing: .32em; }
-  :root[data-theme="alert"] .stat.alert { border-color: var(--warn); box-shadow: inset 0 -4px 0 var(--warn); }
+  :root[data-theme="alert"] .stat.alert { position: relative; border-color: var(--warn); box-shadow: inset 0 -4px 0 var(--warn); }
+  :root[data-theme="alert"] .stat.alert::after { content: "ALERT"; position: absolute; top: 10px; right: 12px; padding: 1px 6px; background: var(--warn); color: var(--on-accent); font: 900 11px/1.4 var(--title-font); letter-spacing: .2em; animation: alert-blink 1s steps(1) infinite; }
+  /* alert status line over the page title: all clear, or an alert while anything waits for you. */
+  :root[data-theme="alert"] main > header > .col::before { content: "STATUS ── ALL CLEAR"; font: 900 11px/1.4 var(--title-font); letter-spacing: .3em; color: var(--blue); }
+  :root[data-theme="alert"][data-alert] main > header > .col::before { content: "ALERT ── ACTION REQUIRED"; color: var(--warn); animation: alert-blink 1s steps(1) infinite; }
+  :root[data-theme="alert"] #loading { border-radius: 2px; border: 1px solid var(--blue); border-left: 6px solid var(--blue); background: var(--side); font-family: var(--title-font); letter-spacing: .06em; }
+  /* alert alarm: a full-page alert card for a moment when something new waits for you. It never takes a click. */
+  #alert-alarm { display: none; }
+  :root[data-theme="alert"] #alert-alarm:not([hidden]) { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; background: rgba(18, 10, 31, .72); animation: alert-alarm-in .18s ease-out; }
+  #alert-alarm .plate { width: min(780px, 92vw); padding: 0 0 18px; background: #0B0612; border-block: 3px solid var(--warn); box-shadow: 0 0 60px rgba(255, 140, 33, .35); text-align: center; color: var(--warn); }
+  #alert-alarm .tape { height: 18px; margin-bottom: 14px; background: repeating-linear-gradient(135deg, var(--warn) 0 14px, #0B0612 14px 28px); animation: alert-tape .6s linear infinite; }
+  #alert-alarm .plate > .tape:last-child { margin: 16px 0 -18px; }
+  #alert-alarm .en { font: 900 clamp(14px, 2.2vw, 20px)/1.2 var(--title-font); letter-spacing: .6em; animation: alert-blink .5s steps(1) infinite; }
+  #alert-alarm .big { margin: 4px 0; font: 900 clamp(56px, 11vw, 120px)/1.05 var(--title-font); letter-spacing: .08em; color: #FFF1E0; text-shadow: 0 0 18px rgba(255, 140, 33, .8); transform: scale(.9, 1.15); }
+  #alert-alarm .sub { font: 900 clamp(18px, 3vw, 28px)/1.3 var(--title-font); letter-spacing: .2em; }
+  @keyframes alert-blink { 50% { opacity: .15; } }
+  @keyframes alert-tape { to { background-position: 39.6px 0; } }
+  @keyframes alert-alarm-in { from { opacity: 0; transform: scale(1.06); } }
   :root[data-theme="alert"] .other-side.alert { padding: 6px 10px; border-left: 4px solid var(--warn); background: var(--warn-bg); }
   :root[data-theme="alert"] .steps .say .mark { color: var(--blue); }
   :root[data-theme="alert"] .steps .done .mark { color: var(--green); }
@@ -51,13 +70,23 @@
   :root[data-theme="alert"] .layout > .rail > .card { background: var(--raised); border-color: var(--line); }
   :root[data-theme="alert"] :is(.spot .bubble.done, .boardroom .seat-spot .bubble.calm) { background: var(--blue-bg); color: var(--blue); border-color: var(--blue); }
   @keyframes alert-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 140, 33, 0); } 50% { box-shadow: 0 0 18px 0 rgba(255, 140, 33, .35); } }
-  @media (prefers-reduced-motion: reduce) { :root[data-theme="alert"] .needs { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-theme="alert"] :is(.needs, #alert-alarm, #alert-alarm .tape, #alert-alarm .en) { animation: none; }
+    :root[data-theme="alert"] .stat.alert::after, :root[data-theme="alert"] main > header > .col::before { animation: none; }
+  }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.5 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
   .shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100vh; }
   .side-nav { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 22px 14px; background: var(--side); border-right: 1px solid var(--line); }
   .side-nav .group { margin: 14px 12px 4px; font-size: 11.5px; letter-spacing: .08em; color: var(--faint); font-weight: 700; }
   .brand { font-size: 18px; font-weight: 800; padding: 0 10px 14px; }
+  /* The office's icon: a building whose windows are its people, in the page's own colours (the Alert theme's too). */
+  .brand .logo { width: 26px; height: 26px; margin-right: 9px; vertical-align: -6px; }
+  .logo .frame { fill: var(--card); stroke: var(--blue); stroke-width: 2; }
+  .logo .body { fill: var(--blue); }
+  .logo .off { fill: var(--bg); }
+  .logo .on { fill: var(--green); }
+  .logo .need { fill: var(--warn); }
   .side-nav .actions { display: flex; flex-direction: column; gap: 8px; padding: 0 0 16px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
   .side-nav .actions button { width: 100%; }
   .side-nav nav { display: flex; flex-direction: column; gap: 2px; }
@@ -134,8 +163,10 @@
   .desk:last-child { border-bottom: 0; }
   .desk.attention { background: var(--warn-bg); border-radius: 8px; padding: 10px 8px; }
   .desk.waiting { color: var(--muted); }
-  .badge { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--on-accent); font-weight: 800; font-size: 13px; background: var(--faint); }
-  .badge.claude { background: var(--claude); } .badge.codex { background: var(--codex); } .badge.grok { background: var(--grok); } .badge.antigravity { background: var(--antigravity); }
+  /* A provider's badge: its own mark in its brand colour on a neutral tile. */
+  .badge { flex: none; width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 800; font-size: 13px; background: #F4F1EC; border: 1px solid transparent; }
+  .badge svg { width: 68%; height: 68%; }
+  .badge.claude { color: #D97757; } .badge.codex { color: #3941FF; } .badge.grok { color: #000; } .badge.antigravity { color: #3186FF; }
   .badge.queued { background: none; border: 1.5px dashed var(--faint); color: var(--faint); }
   .who { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
   .who b { font-weight: 700; }
@@ -216,6 +247,8 @@
   .progress > i { display: block; }
   .agent-bar { display: flex; flex-wrap: wrap; gap: 8px; }
   .agent-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; }
+  .agent-pill .where { padding: 1px 7px; border-radius: 6px; background: var(--chip); color: var(--muted); font-size: 12px; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent-pill .pane-id { color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
   .agent-pill em { font-style: normal; font-size: 11px; letter-spacing: .06em; font-weight: 700; color: var(--faint); }
   .agent-pill.working { border-color: #1F5A3E; } .agent-pill.working em { color: var(--green); }
   .agent-pill.blocked { border-color: var(--warn-line); } .agent-pill.blocked em { color: var(--warn); }
@@ -317,14 +350,30 @@
   @media (prefers-reduced-motion: reduce) { .station > .body { animation: none; background-position: var(--x0) var(--y); } }
   .room.lz-room .wall { height: 108px; align-items: flex-end; padding-bottom: 0; overflow: hidden; }
   .room.lz-room .desks { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); padding-top: 34px; }
-  .spot .tool { display: inline-block; width: 14px; height: 14px; margin-right: 4px; border-radius: 3px; vertical-align: -2px; text-align: center; font-size: 10px; line-height: 14px; color: var(--on-accent); }
+  .spot .tool { display: inline-flex; width: 14px; height: 14px; margin-right: 4px; border-radius: 3px; vertical-align: -2px; font-size: 10px; line-height: 14px; }
+  .spot .tool svg, .seat-spot .tool svg { width: 80%; height: 80%; }
   [hidden] { display: none !important; }
+  /* Loading: a spinner for a button whose request is out, a page-wide note while any is, and a pulse or spinner
+     wherever a session is still to answer. */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 50% { opacity: .25; transform: scale(.7); } }
+  .spin { display: inline-block; flex: none; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 999px; animation: spin .8s linear infinite; vertical-align: -2px; }
+  button.busy { display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: progress; opacity: .75; }
+  button.busy::before { content: ""; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 999px; animation: spin .8s linear infinite; }
+  button.link.busy::before { width: 9px; height: 9px; }
+  .state.working::before { animation: pulse 1.2s ease-in-out infinite; }
+  .bubble.wait::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 999px; animation: spin .8s linear infinite; vertical-align: -1px; }
+  .waiting-line { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .say.pending { display: flex; align-items: center; gap: 8px; color: var(--muted); font-style: italic; }
+  #loading { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 6px 24px #0005; font-weight: 600; }
+  #loading[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .spin, button.busy::before, .bubble.wait::before { animation-duration: 2.4s; } .state.working::before { animation: none; } }
 </style>
 </head>
 <body>
 <div class="shell">
   <aside class="side-nav">
-    <div class="brand">AI 辦公室</div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="frame" x="1" y="1" width="30" height="30" rx="7"/><rect class="body" x="7" y="6" width="18" height="21" rx="1.5"/><g class="off"><rect x="9" y="9" width="4" height="3"/><rect x="14" y="14" width="4" height="3"/><rect x="19" y="14" width="4" height="3"/><rect x="14" y="22" width="4" height="5"/></g><g class="on"><rect x="14" y="9" width="4" height="3"/><rect x="9" y="14" width="4" height="3"/><rect x="9" y="19" width="4" height="3"/></g><g class="need"><rect x="19" y="9" width="4" height="3"/><rect x="19" y="19" width="4" height="3"/></g></svg>AI 辦公室</div>
     <div class="actions">
       <button type="button" id="open-task" class="primary">＋ 開任務</button>
       <button type="button" id="call-meeting">召集會議</button>
@@ -356,6 +405,8 @@
     </header>
     <p id="demo-note" class="demo-note" hidden>示範模式：session 和 AI 都是虛擬的，不會呼叫 Herdr 或任何 AI，也不花額度。開任務、看輸出、✓ 通過、✗ 未完成都可以試；會議要真的 session，示範模式不能開。</p>
     <div id="banner" class="banner" hidden></div>
+    <div id="alert-alarm" aria-hidden="true" hidden><div class="plate"><div class="tape"></div><div class="en">WARNING</div><div class="big">警報</div><div id="alert-alarm-sub" class="sub"></div><div class="tape"></div></div></div>
+    <div id="loading" role="status" aria-live="polite" hidden><span class="spin" aria-hidden="true"></span><span id="loading-text">處理中…</span></div>
     <section id="view-office" class="col" style="gap: 20px"></section>
     <section id="view-meeting" class="col" style="gap: 20px" hidden></section>
     <section id="view-dept" class="col" style="gap: 20px" hidden></section>
@@ -379,15 +430,73 @@ function h(tag, props, ...kids) {
   for (const [k, v] of Object.entries(props ?? {})) {
     if (v == null || v === false) continue;
     if (k === "class") e.className = v;
+    else if (k === "busy" || k === "busyKey") continue;
+    else if (k === "onclick" && tag === "button") e.addEventListener("click", (ev) => busyClick(e, v, ev, props.busy, props.busyKey));
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else if (k === "checked" || k === "disabled" || k === "value" || k === "selected" || k === "hidden") e[k] = v;
     else e.setAttribute(k, v === true ? "" : v);
   }
   for (const kid of kids.flat(2)) if (kid != null && kid !== false) e.append(kid);
+  // A button for an action still out is drawn busy, so a redraw meanwhile does not offer it again.
+  if (tag === "button" && props?.busyKey) { e.dataset.busyKey = props.busyKey; if (inflight.has(props.busyKey)) markBusy(e); }
   return e;
 }
+// A button whose handler returns a promise is busy until it settles: a spinner, not pressable again, and the page-wide
+// note says what is being waited for. Given a busyKey, every button drawn for that action is busy while it is out, so a
+// redraw meanwhile (a poll, a form redrawn on a change) does not offer it again.
+const pending = [];         // what the requests still out wait for, newest last
+const inflight = new Set(); // busyKeys of the actions still out
+const wasDisabled = new WeakMap();
+let loadingTimer = null;
+function showLoading() {
+  clearTimeout(loadingTimer);
+  if (!pending.length) { $("loading").hidden = true; return; }
+  $("loading-text").textContent = pending.at(-1);
+  // Short requests finish before the note would flash up.
+  if ($("loading").hidden) loadingTimer = setTimeout(() => { $("loading").hidden = false; syncLoops(); }, 250);
+}
+function markBusy(btn) {
+  if (btn.classList.contains("busy")) return;
+  wasDisabled.set(btn, btn.disabled);
+  btn.classList.add("busy"); btn.disabled = true; btn.setAttribute("aria-busy", "true");
+  syncLoops();
+}
+function unmarkBusy(btn) {
+  if (!btn.classList.contains("busy")) return;
+  btn.classList.remove("busy"); btn.disabled = wasDisabled.get(btn) ?? false; btn.removeAttribute("aria-busy");
+}
+const keyedButtons = (key) => [...document.querySelectorAll("button[data-busy-key]")].filter((b) => b.dataset.busyKey === key);
+async function busyWhile(label, promise, key) {
+  const token = label || "處理中…";
+  pending.push(token); showLoading();
+  if (key) { inflight.add(key); keyedButtons(key).forEach(markBusy); }
+  try { return await promise; }
+  finally {
+    pending.splice(pending.indexOf(token), 1); showLoading();
+    if (key) { inflight.delete(key); keyedButtons(key).forEach(unmarkBusy); }
+  }
+}
+// label: the text, or a function giving it when pressed (for a form whose answer depends on what is ticked then).
+function busyClick(btn, fn, ev, label, key) {
+  if (btn.classList.contains("busy") || (key && inflight.has(key))) return;
+  const text = typeof label === "function" ? label() : label;
+  const r = fn(ev);
+  if (!r || typeof r.then !== "function") return r;
+  markBusy(btn);
+  return busyWhile(text, r, key).finally(() => unmarkBusy(btn));
+}
+// Spinners and pulses keep one clock: one drawn afresh by a redraw carries on where the old one was, not from the start.
+let loopsQueued = false;
+function syncLoops() {
+  if (loopsQueued || !document.getAnimations) return;
+  loopsQueued = true;
+  requestAnimationFrame(() => {
+    loopsQueued = false;
+    for (const a of document.getAnimations()) if (a.animationName === "spin" || a.animationName === "pulse") a.startTime = 0;
+  });
+}
 // Fills a container. Takes nested lists and skips empty entries, like h() does for children.
-const put = (node, ...kids) => node.replaceChildren(...kids.flat(3).filter((k) => k != null && k !== false));
+const put = (node, ...kids) => { node.replaceChildren(...kids.flat(3).filter((k) => k != null && k !== false)); syncLoops(); };
 const span = (min) => min == null ? "—" : min >= 60 ? `${Math.floor(min / 60)} 小時 ${min % 60} 分` : `${min} 分`;
 const options = (list, value) => list.map((o) => h("option", { value: o.value, selected: o.value === value }, o.label));
 const field = (id, label, hint, control) => h("div", { class: "col", style: "gap: 6px" }, h("label", { for: id }, h("strong", {}, label), hint ? h("span", { class: "muted" }, hint) : null), control);
@@ -536,7 +645,7 @@ function trustRow(trust, repoId) {
   if (!entries.length) return null;
   return h("div", { class: "row small", style: "gap: 6px 12px" }, entries.map(([tool, st]) => h("span", { class: "row", style: "gap: 6px" },
     h("span", { class: "chip", style: st === "untrusted" ? "background: var(--warn-bg); color: var(--warn)" : "" }, `${toolName(tool)}：${TRUST[st]}`),
-    st === "untrusted" ? h("button", { type: "button", class: "link", onclick: () => act(() => api("POST", "/api/trust", { repoId, tool })) }, "現在確認") : null)));
+    st === "untrusted" ? h("button", { type: "button", class: "link", busy: "在 Herdr 開 pane 中…", busyKey: `trust:${repoId}:${tool}`, onclick: () => act(() => api("POST", "/api/trust", { repoId, tool })) }, "現在確認") : null)));
 }
 // What a meeting with these departments would need trusted, using the chair's and the heads' providers.
 function untrustedFor(repoIds) {
@@ -552,9 +661,30 @@ function untrustedFor(repoIds) {
 }
 
 // ---- office ----
-const TOOL_INITIAL = { claude: "C", codex: "X", grok: "G", antigravity: "A" };
-const toolKey = (t) => Object.keys(TOOL_INITIAL).find((k) => k === t || toolName(k) === t) ?? "";
-const badge = (tool, extra = "") => { const k = toolKey(tool); return h("span", { class: `badge ${k} ${extra}`, title: toolName(k) || tool, "aria-hidden": "true" }, TOOL_INITIAL[k] ?? "?"); };
+// Each provider's own mark, drawn in its brand colour (see .badge in the styles). The paths are from Lobe Icons
+// (https://github.com/lobehub/lobe-icons), MIT License, Copyright (c) 2023 LobeHub.
+const TOOL_ICON = {
+  claude: "M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z",
+  codex: "M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z",
+  grok: "M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815",
+  antigravity: "M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z",
+};
+const toolKey = (t) => Object.keys(TOOL_ICON).find((k) => k === t || toolName(k) === t) ?? "";
+// The mark as an inline SVG (made with the SVG namespace; h() makes HTML elements). Unknown tools get a "?".
+function toolIcon(k) {
+  if (!TOOL_ICON[k]) return "?";
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", TOOL_ICON[k]);
+  path.setAttribute("fill", "currentColor");
+  // As each source file fills it: Claude's mark non-zero, the others even-odd (Codex's prompt is cut out of its shape).
+  path.setAttribute("fill-rule", k === "claude" ? "nonzero" : "evenodd");
+  svg.append(path);
+  return svg;
+}
+const badge = (tool, extra = "") => { const k = toolKey(tool); return h("span", { class: `badge ${k} ${extra}`, title: toolName(k) || tool, "aria-hidden": "true" }, toolIcon(k)); };
 // A session with no task shows the folder or shell it sits in as its title, which tells the user nothing.
 const looksLikePath = (t) => !t || /^[a-z]:[\\/]|^\/|\.exe$|^(pwsh|powershell|bash|cmd)$/i.test(t.trim());
 
@@ -599,12 +729,12 @@ const FLOORS = ["#8A6A45", "#9C5B3C", "#5F7F92", "#6E7F4E", "#8B6E8E", "#7C7466"
 function spot(a, { lead = false } = {}) {
   const idle = !a.task && !a.resident && looksLikePath(a.title);
   const bubble = a.status === "blocked" ? h("span", { class: "bubble alert" }, "！在等你確認")
-    : a.status === "working" ? h("span", { class: "bubble" }, a.title && !idle ? a.title : "工作中…")
+    : a.status === "working" ? h("span", { class: "bubble wait" }, a.title && !idle ? a.title : "工作中…")
     : a.taskStatus === "delivered" ? h("span", { class: "bubble done" }, "已交回，等主管驗收")
     : a.status === "done" && a.task ? h("span", { class: "bubble done" }, "做完了") : null;
   const label = `${a.role || toolName(toolKey(a.tool)) || a.tool}（${toolName(toolKey(a.tool)) || a.tool}），${a.label}${a.title && !idle ? `：${a.title}` : ""}`;
   return h("button", { type: "button", class: `spot ${a.status}`, title: `${label}\n${a.pane}`, "aria-label": label, onclick: () => openPerson(a) },
-    bubble, h("span", { class: "name" }, h("span", { class: `tool badge ${toolKey(a.tool)}`, style: "width: 14px; height: 14px; border-radius: 3px; font-size: 10px" }, TOOL_INITIAL[toolKey(a.tool)] ?? "?"), a.resident ? `★ ${a.role}` : a.role || toolName(toolKey(a.tool)) || a.tool),
+    bubble, h("span", { class: "name" }, h("span", { class: `tool badge ${toolKey(a.tool)}`, style: "width: 14px; height: 14px; border-radius: 3px; font-size: 10px" }, toolIcon(toolKey(a.tool))), a.resident ? `★ ${a.role}` : a.role || toolName(toolKey(a.tool)) || a.tool),
     lzOn() ? lzStation(a, { lead }) : [person(a.tool, a.pane + (a.name ?? ""), { lead }), deskArt(a.status === "working" || a.status === "blocked")]);
 }
 function emptyDesk(w) {
@@ -612,6 +742,23 @@ function emptyDesk(w) {
     h("span", { class: "name" }, `${roleName(w.role)}・${workLabel(w)}`), lzOn() ? h("span", { class: "station" }, lzPiece("desk", "desk")) : [svg(12, 16, 3, []), deskArt(false)]);
 }
 // What one person is doing, with the ways to act on it.
+function paneCloseControl(a) {
+  if (a.headless || !a.pane) return null;
+  const error = h("p", { class: "banner", role: "alert", hidden: true });
+  return h("div", { class: "col", style: "gap: 8px" },
+    h("button", { type: "button", class: "warn", disabled: Boolean(a.closePaneReason), title: a.closePaneReason || "關閉這個 pane，停止其中的工作", busy: "關閉 pane 中…", busyKey: `close-pane:${a.pane}`, onclick: async () => {
+      if (a.closePaneReason || !confirm(tr(`確定關閉 ${a.pane}？\n其中正在執行的工作會中止，對話視窗也會關閉。相關任務不會視為驗收通過。`))) return;
+      error.hidden = true;
+      try {
+        const r = await api("POST", "/api/panes/close", { pane: a.pane });
+        if (r.view) S = r.view;
+        $("result-dialog").close();
+        say([...(r.errors ?? []), ...(r.view?.errors ?? [])].join("\n")); render();
+      } catch (e) { error.textContent = e.message; error.hidden = false; }
+    } }, "關閉 pane"),
+    a.closePaneReason ? h("span", { class: "muted small" }, a.closePaneReason) : null,
+    error);
+}
 function openPerson(a) {
   const idle = !a.task && !a.resident && looksLikePath(a.title);
   put($("result-body"),
@@ -622,10 +769,11 @@ function openPerson(a) {
       a.context ? h("span", { class: "faint small" }, `對話用了 ${a.context.tokens.toLocaleString()} token${a.context.window ? ` / ${a.context.window.toLocaleString()}` : ""}`) : null),
     h("p", {}, a.task ? h("strong", {}, `${a.task}　`) : null, idle ? "閒置，可以接新任務。" : a.title || "（沒有標題）"),
     a.taskUsed ? h("p", { class: "muted small" }, `這個任務用了：${usedText(a.taskUsed)}`) : null,
+    paneCloseControl(a),
     h("div", { class: "row end" },
       h("button", { type: "button", onclick: () => $("result-dialog").close() }, "關閉"),
       a.headless ? [
-        a.status === "working" ? h("button", { type: "button", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${a.task}/stop`, { run: a.run }))) $("result-dialog").close(); } }, "停止") : null,
+        a.status === "working" ? h("button", { type: "button", busy: "停止中…", busyKey: `stop:${a.task}`, onclick: async () => { if (await act(() => api("POST", `/api/tasks/${a.task}/stop`, { run: a.run }))) $("result-dialog").close(); } }, "停止") : null,
         h("button", { type: "button", class: "primary", onclick: () => openResult({ task: a.task, kind: a.status === "blocked" ? "failed" : a.status === "working" ? "view" : "accept" }) }, "看輸出"),
       ] : h("button", { type: "button", class: a.status === "blocked" ? "warn" : "primary", onclick: async () => { await act(() => api("POST", "/api/focus", { pane: a.pane })); $("result-dialog").close(); } }, a.status === "blocked" ? "前往處理" : "在 Herdr 打開")));
   $("result-dialog").showModal();
@@ -750,19 +898,20 @@ function desk(a) {
     h("div", { class: "meta" },
       a.context ? h("span", { class: "faint small", title: `${a.context.model ?? ""}：目前對話用了 ${a.context.tokens.toLocaleString()} token${a.context.window ? `，上限 ${a.context.window.toLocaleString()}` : ""}` }, `${Math.round(a.context.tokens / 1000)}k${a.context.window ? `/${Math.round(a.context.window / 1000)}k` : ""}`) : null,
       a.minutes != null && !a.resident ? h("span", { class: "faint small" }, span(a.minutes)) : null,
-      h("span", { class: `state ${a.status}` }, label)));
+      h("span", { class: `state ${a.status}` }, label),
+      h("button", { type: "button", class: "link", onclick: () => openPerson(a) }, "詳情")));
 }
 function needItem(n) {
   const head = { lost: `「${n.title}」派出後工具沒有啟動（可能未登入或啟動失敗）`, trust: `第一次在這個資料夾開 ${n.who}，要你確認是否信任：${n.title}`, confirm: `${n.who} 在等你確認`, accept: `「${n.title}」已完成，等你驗收`, question: `主持在問你：${n.title}`, escalated: `「${n.title}」被主管退回了兩次，需要你決定`, stuck: `會議卡住了：${n.title}`, failed: `「${n.title}」headless 執行失敗${n.reason ? `：${n.reason}` : ""}`, quota: `「${n.title}」暫未派出：${n.who.replace(/^.*（|）$/g, "")} 的${n.window}額度只剩 ${n.remaining}%` }[n.kind];
   const sub = [n.repo, n.kind === "trust" ? "每個資料夾只需確認一次" : n.kind === "confirm" ? n.title : n.kind === "accept" || n.kind === "escalated" ? n.who : null, n.used ? `用了 ${usedText(n.used)}` : null, n.minutes == null ? null : `已 ${span(n.minutes)}`].filter(Boolean).join("　");
   const button = n.kind === "confirm" || n.kind === "trust" ? h("button", { type: "button", class: "warn", onclick: () => act(() => api("POST", "/api/focus", { pane: n.pane })) }, "前往處理")
     : n.kind === "failed" ? h("button", { type: "button", class: "warn", onclick: () => openResult(n) }, "看輸出")
-    : n.kind === "quota" ? h("button", { type: "button", class: "warn", onclick: () => act(() => api("POST", `/api/tasks/${n.task}/send-anyway`, { at: n.at })) }, "照樣派出")
+    : n.kind === "quota" ? h("button", { type: "button", class: "warn", busy: "派出 session 中…", busyKey: `send:${n.task}`, onclick: () => act(() => api("POST", `/api/tasks/${n.task}/send-anyway`, { at: n.at })) }, "照樣派出")
     : n.kind === "lost" ? h("div", { class: "row" },
-        h("button", { type: "button", onclick: () => act(() => api("POST", `/api/tasks/${n.task}/dismiss`)) }, "移除"),
-        h("button", { type: "button", class: "warn", onclick: () => act(() => api("POST", `/api/tasks/${n.task}/resend`)) }, "重新派出"))
+        h("button", { type: "button", busyKey: `dismiss:${n.task}`, onclick: () => act(() => api("POST", `/api/tasks/${n.task}/dismiss`)) }, "移除"),
+        h("button", { type: "button", class: "warn", busy: "派出 session 中…", busyKey: `resend:${n.task}`, onclick: () => act(() => api("POST", `/api/tasks/${n.task}/resend`)) }, "重新派出"))
     : n.kind === "accept" ? h("div", { class: "row", style: "gap: 6px" },
-        h("button", { type: "button", class: "ok", title: "完成了，驗收", "aria-label": `通過：${n.title}`, onclick: () => act(() => api("POST", `/api/tasks/${n.task}/accept`, n.headless ? { run: n.run } : undefined)) }, "✓ 通過"),
+        h("button", { type: "button", class: "ok", title: "完成了，驗收", "aria-label": `通過：${n.title}`, busyKey: `accept:${n.task}`, onclick: () => act(() => api("POST", `/api/tasks/${n.task}/accept`, n.headless ? { run: n.run } : undefined)) }, "✓ 通過"),
         h("button", { type: "button", class: "no", title: "還沒完成：寫下還差甚麼，送回同一個 session 接着做", "aria-label": `未完成：${n.title}`, "aria-expanded": follow.has(n.task) ? "true" : "false", onclick: () => { follow.has(n.task) ? follow.delete(n.task) : follow.set(n.task, ""); renderOffice(); } }, "✗ 未完成"),
         h("button", { type: "button", class: "ghost", onclick: () => openResult(n) }, "查看"))
     : n.kind === "escalated" ? h("button", { type: "button", class: "warn", onclick: () => openResult(n) }, "查看並決定")
@@ -790,7 +939,7 @@ function followBox(n) {
     h("label", { for: id, class: "small" }, h("strong", {}, "還差甚麼？"), h("span", { class: "muted" }, n.headless ? "（會用同一個 session 再跑一次 headless，它記得剛才做過甚麼）" : "（會送到同一個 pane，它記得剛才做過甚麼）")),
     h("textarea", { id, rows: 2, placeholder: "例如：測試還沒跑；README 也要更新", oninput: (e) => follow.set(n.task, e.target.value) }, follow.get(n.task) ?? ""),
     h("div", { class: "row", style: "gap: 6px" },
-      h("button", { type: "button", class: "primary sm", onclick: send }, "送回去接着做"),
+      h("button", { type: "button", class: "primary sm", busy: "送回 session 中…", busyKey: `followup:${n.task}`, onclick: send }, "送回去接着做"),
       h("button", { type: "button", class: "sm ghost", onclick: () => { follow.delete(n.task); renderOffice(); } }, "取消")));
 }
 // Headless runs, apart from the rooms: they have no pane and no session, only the tool's program in the background.
@@ -804,7 +953,7 @@ function backgroundRuns() {
         h("span", { class: "row", style: "gap: 8px" }, h("span", { class: `state ${a.status}` }, a.label), h("strong", {}, `${a.task}　${a.title}`)),
         h("span", { class: "muted small" }, [a.repo, a.role, a.tool, ACCESS_LABEL[a.access] ?? a.access, a.minutes != null ? `已 ${span(a.minutes)}` : null, a.taskUsed ? usedText(a.taskUsed) : null, a.takenOver ? `已在 ${a.takenOver} 接手` : null].filter(Boolean).join("・"))),
       h("div", { class: "row", style: "gap: 6px" },
-        a.status === "working" ? h("button", { type: "button", class: "sm", onclick: () => act(() => api("POST", `/api/tasks/${a.task}/stop`, { run: a.run })) }, "停止") : null,
+        a.status === "working" ? h("button", { type: "button", class: "sm", busy: "停止中…", busyKey: `stop:${a.task}`, onclick: () => act(() => api("POST", `/api/tasks/${a.task}/stop`, { run: a.run })) }, "停止") : null,
         h("button", { type: "button", class: `sm${a.status === "working" ? "" : " primary"}`, onclick: () => openResult({ task: a.task, kind: a.status === "blocked" ? "failed" : a.status === "working" ? "view" : "accept" }) }, a.status === "working" ? "看輸出" : a.status === "blocked" ? "看錯誤" : "看結果並驗收")))));
 }
 function renderOffice() {
@@ -847,7 +996,7 @@ function renderOffice() {
           h("button", { type: "button", class: "sm", onclick: () => openTask([r.id]) }, "＋ 任務"),
           h("button", { type: "button", class: "sm ghost", onclick: () => { deptRepo = r.id; show("dept"); } }, "部門安排"),
           h("button", { type: "button", class: "sm ghost", "aria-label": `${r.name} 的設定`, onclick: () => openRepo(r) }, "設定"))),
-      untrusted.length ? h("div", { class: "row small", style: "gap: 8px" }, h("span", { class: "chip warn" }, `${untrusted.map(toolName).join("、")} 未信任這個資料夾`), h("button", { type: "button", class: "link", onclick: () => act(() => api("POST", "/api/trust/all")) }, "去確認")) : null,
+      untrusted.length ? h("div", { class: "row small", style: "gap: 8px" }, h("span", { class: "chip warn" }, `${untrusted.map(toolName).join("、")} 未信任這個資料夾`), h("button", { type: "button", class: "link", busy: "在 Herdr 開 pane 中…", busyKey: "trust-all", onclick: () => act(() => api("POST", "/api/trust/all")) }, "去確認")) : null,
       r.agents.length || waiting.length ? h("div", { class: "staff" },
         r.agents.map(desk),
         waiting.map((w) => h("div", { class: "desk waiting" }, h("span", { class: "badge queued", "aria-hidden": "true" }, "…"),
@@ -868,8 +1017,12 @@ function renderOffice() {
       h("button", { type: "button", class: "sm", onclick: () => openRepo(null, g.path) }, "加入")))));
 
   const everyone = [...(S.host ? [{ ...S.host, role: "主持" }] : []), ...sessions, ...S.outside.flatMap((g) => g.agents)];
-  const bar = everyone.length ? h("div", { class: "agent-bar", "aria-label": "所有 Herdr session" }, everyone.map((a) => h("button", { type: "button", class: `agent-pill ${a.status}`, title: a.title || "", onclick: () => openPerson(a) },
-    badge(a.tool), a.role || toolName(toolKey(a.tool)) || a.tool, h("em", {}, a.label)))) : null;
+  // Each pill says whose it is, so sessions of the same provider can be told apart: the department (or, outside the
+  // office, the folder) and the pane.
+  const where = (a) => (a.host ? "全辦公室" : a.repoId ? repoName(a.repoId) : a.folder || "");
+  const bar = everyone.length ? h("div", { class: "agent-bar", "aria-label": "所有 Herdr session" }, everyone.map((a) => h("button", { type: "button", class: `agent-pill ${a.status}`, title: [a.repoId ? `repo ${a.repoId}` : "", a.cwd || "", a.pane, a.title || ""].filter(Boolean).join("\n"), onclick: () => openPerson(a) },
+    // The icon says which provider; the text only adds the role, when the session has one.
+    badge(a.tool), a.role || (toolKey(a.tool) ? null : a.tool), where(a) ? h("span", { class: "where" }, where(a)) : null, h("span", { class: "pane-id" }, a.pane), h("em", {}, a.label)))) : null;
   const look = h("div", { class: "row between" }, h("h2", {}, "辦公室"),
     h("div", { class: "seg", role: "group", "aria-label": "顯示方式" }, [["pixel", "像素辦公室"], ["list", "清單"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": officeMode === k ? "true" : "false", onclick: () => { officeMode = k; localStorage.setItem("officeMode", k); renderOffice(); } }, l))));
   if (officeMode === "pixel") {
@@ -887,7 +1040,7 @@ function trustCard() {
   return h("section", { class: "needs", "aria-labelledby": "trust-h" },
     h("div", { class: "row between" },
       h("h2", { id: "trust-h" }, `未信任的資料夾（${list.length}）`),
-      h("button", { type: "button", class: "warn", onclick: () => act(() => api("POST", "/api/trust/all")) }, open ? "再開一次未確認的" : "全部確認")),
+      h("button", { type: "button", class: "warn", busy: "在 Herdr 開 pane 中…", busyKey: "trust-all", onclick: () => act(() => api("POST", "/api/trust/all")) }, open ? "再開一次未確認的" : "全部確認")),
     h("p", { class: "small" }, open
       ? `已在 Herdr 的「信任確認」workspace 開好 ${open} 個分頁。逐個分頁按信任，確認後分頁會自動關閉，這裏的清單也會減少。`
       : "這些資料夾第一次用到那個工具時會停下來問你。按「全部確認」會一次過開好，每個只需按一次信任。"),
@@ -897,6 +1050,26 @@ function trustCard() {
 // ---- usage ----
 // What each tool reports about its own quota (read once a minute in the background, never using any quota).
 // Claude and Grok are listed as unknown: neither can be read without changing their settings or services.
+// Claude hands its quota only to Claude Code's status line. Without numbers, the card says so and offers to set the
+// office's status line command up; it says first what will change, and changes nothing until confirmed.
+let claudeSetupOpen = false;
+function claudeQuotaNote(hasNumbers) {
+  const st = S.claudeStatusLine;
+  const restore = h("button", { type: "button", class: "link", busy: "還原 status line 中…", busyKey: "claude-restore", onclick: () => act(() => api("POST", "/api/claude-quota/restore")) }, "還原原本的 status line");
+  if (st === "office") return h("p", { class: "faint small" }, hasNumbers ? "Claude 的額度經 status line 讀取。" : "Claude 的額度讀取已設定：有 Claude session 運行時就會有數字。", "　", restore);
+  if (hasNumbers) return null;
+  if (st === "unreadable") return h("p", { class: "banner small" }, "Claude 沒有數字：讀不懂 Claude 的 settings.json，辦公室不會去改它。請先自己檢查那個檔案。");
+  return h("div", { class: "col", style: "gap: 6px" },
+    h("p", { class: "muted small" }, "Claude 沒有數字：Claude 只把 5 小時和每週額度交給它的 status line。"),
+    !claudeSetupOpen ? h("div", {}, h("button", { type: "button", class: "sm", onclick: () => { claudeSetupOpen = true; render(); } }, "設定 Claude 額度讀取"))
+      : h("div", { class: "card", style: "gap: 8px; padding: 12px 14px; background: var(--bg)" },
+        h("p", { class: "small" }, "會改 Claude Code 的 settings.json：把 status line 換成辦公室的小程式（bin/claude-statusline.mjs）。它把額度存成 office-quota.json，再把同樣的資料交給",
+          st === "other" ? "你原本的 status line，畫面照常顯示你原本的內容。" : "一行簡單的狀態（模型、5 小時、每週）。"),
+        h("p", { class: "faint small" }, "改之前會先備份 settings.json；之後隨時可以按「還原原本的 status line」換回來。不讀取登入資料，也不另外向 Anthropic 發出請求。"),
+        h("div", { class: "row", style: "gap: 8px" },
+          h("button", { type: "button", class: "sm primary", busy: "設定 status line 中…", busyKey: "claude-setup", onclick: async () => { if (await act(() => api("POST", "/api/claude-quota/setup"))) claudeSetupOpen = false; render(); } }, "確認設定"),
+          h("button", { type: "button", class: "sm ghost", onclick: () => { claudeSetupOpen = false; render(); } }, "取消"))));
+}
 function usageCard() {
   const q = S.usage?.quota ?? [];
   const when = (ms) => { if (!ms) return "未開始"; const h = Math.round((ms - Date.now()) / 3_600_000); return h >= 48 ? `${Math.round(h / 24)} 日後重設` : h >= 1 ? `${h} 小時後重設` : "1 小時內重設"; };
@@ -913,6 +1086,7 @@ function usageCard() {
           h("span", { class: `bar${r.remaining < 20 ? " low" : ""}`, role: "img", "aria-label": `剩 ${r.remaining}%` }, h("i", { style: `width: ${r.remaining}%` })),
           h("b", { style: "text-align: right" }, `${r.remaining}%`))));
     })) : h("p", { class: "muted small" }, "還沒有用量資料：要有 session 運行過才有。"),
+    claudeQuotaNote(q.some((r) => r.tool === "claude")),
     h("p", { class: "faint small" }, "用量跟着 session 走：Claude 和 Codex 讀 session 自己寫下的紀錄；Grok 和 Antigravity 只在它們有 session 運行時，向本機的程式問一次（session 出現時、做完一輪後，每 5 分鐘最多一次）。沒有 session 就不讀。滑過一行看重設時間。"));
 }
 
@@ -960,7 +1134,18 @@ async function openRepo(repo, path = "") {
 // tool, model, effort, run, access: null follows the role's settings. reuse: send to a session that is already open and idle.
 // run: "pane" (a Herdr pane, visible, can be taken over) or "headless" (the tool's own program, in the background).
 const HEADLESS = ["claude", "codex"]; // tools that can run headless (core/office/headless.mjs)
-const blankTask = (repos = []) => ({ what: "", repos: new Set(repos), role: "dev", tool: null, model: null, effort: null, run: null, access: null, reuse: true, immediate: true, choosing: false });
+// who: for a task for one repo, the free session picked (its pane), "new" for a new session, null while not chosen.
+const blankTask = (repos = []) => ({ what: "", repos: new Set(repos.slice(0, 1)), role: "dev", tool: null, model: null, effort: null, run: null, access: null, reuse: true, who: null, immediate: true, choosing: false });
+// What a running session uses, as its own record says (the latest reply or turn); unknown until it has written one.
+const runsWith = (a) => `模型 ${a.context?.model || "不明"}・effort ${a.context?.effort || "不明"}`;
+// The sessions a task for one repo can go to: free ones, of a provider the repo allows. null where no list is offered
+// (headless mode, or a task for none or several repos); [] when that repo has none free.
+function freeSessions(t) {
+  if (workMode === "headless" || t.repos.size !== 1) return null;
+  const [id] = t.repos;
+  const tools = S.repos.find((r) => r.id === id)?.tools ?? [];
+  return (S.rooms.find((r) => r.id === id)?.agents ?? []).filter((a) => a.free && tools.includes(toolKey(a.tool)));
+}
 function openTask(repos = []) { draft = [blankTask(repos)]; renderTask(); $("task-dialog").showModal(); }
 function renderTask() {
   const roleChoices = workers().map((r) => ({ value: r.id, label: r.name }));
@@ -974,11 +1159,9 @@ function renderTask() {
       const allowedAll = S.tools.filter((x) => [...t.repos].every((id) => S.repos.find((r) => r.id === id)?.tools.includes(x.value)));
       const allowedH = allowedAll.filter((x) => HEADLESS.includes(x.value));
       const allowed = workMode === "headless" && allowedH.length ? allowedH : allowedAll;
-      const tool = t.tool ?? (allowed.some((x) => x.value === role.tool) ? role.tool : allowed[0]?.value ?? role.tool);
-      const follows = t.tool === null && t.model === null && t.effort === null;
-      const model = t.model ?? (tool === role.tool ? role.model : "");
-      const effort = t.effort ?? (tool === role.tool ? role.effort : "");
-      const line = [toolName(tool), model, effort].filter(Boolean).join("　");
+      const free = freeSessions(t);
+      const picked = free?.find((a) => a.pane === t.who) ?? null;
+      const tool = picked ? toolKey(picked.tool) : t.tool ?? (allowed.some((x) => x.value === role.tool) ? role.tool : allowed[0]?.value ?? role.tool);
       // As the office weighs it when sending: a window past its reset time has been refilled and counts for nothing.
       const low = (S.usage?.quota ?? []).filter((q) => q.tool === tool && !(q.resetsAt && q.resetsAt <= Date.now())).sort((a, b) => a.remaining - b.remaining)[0];
       // How this task runs follows the mode switch. Only some tools can run headless; a headless run starts the tool's
@@ -986,43 +1169,68 @@ function renderTask() {
       const canH = HEADLESS.includes(tool);
       const headless = canH && workMode === "headless";
       const access = t.access ?? role.access ?? "read";
-      const reuse = !headless && t.reuse;
+      // With a list of free sessions, the one picked is the reuse; otherwise the checkbox finds one of the provider.
+      const reuse = free ? Boolean(picked) : !headless && t.reuse;
+      const radio = (value, ...label) => h("label", { class: "pick" }, h("input", { type: "radio", name: `who-${i}`, checked: t.who === value, onchange: () => { t.who = value; renderTask(); } }), ...label);
+      const whoList = free?.length ? h("fieldset", {}, h("legend", {}, h("strong", {}, "派給誰"), h("span", { class: "muted" }, "（選一個閒置 session，或開新的）")),
+        h("div", { class: "row", style: "gap: 8px" },
+          free.map((a) => radio(a.pane, badge(a.tool), h("span", { class: "col", style: "gap: 0" }, h("span", {}, h("strong", {}, toolName(toolKey(a.tool))), `・${a.status === "done" ? "剛完成" : "閒置"}`), h("span", { class: "small" }, runsWith(a)), h("span", { class: "faint small", title: a.title || "" }, `${(a.title || a.name || "").slice(0, 28)}　${a.pane}`)))),
+          radio("new", "＋ 開新的 session"))) : null;
       return h("section", { class: "card", style: "background: var(--bg)" },
         h("div", { class: "row between" }, h("strong", { class: "muted" }, `任務 ${i + 1}`), draft.length > 1 ? h("button", { type: "button", class: "link", onclick: () => { draft.splice(i, 1); renderTask(); } }, "移除") : null),
         field(`what-${i}`, "要做甚麼", null, h("textarea", { id: `what-${i}`, rows: 3, oninput: (e) => { t.what = e.target.value; } }, t.what)),
-        h("fieldset", {}, h("legend", {}, h("strong", {}, "哪個部門"), h("span", { class: "muted" }, "（可選多個）")),
-          h("div", { class: "row", style: "gap: 8px" }, S.repos.map((r) => h("label", { class: "pick" }, h("input", { type: "checkbox", checked: t.repos.has(r.id), onchange: (e) => { e.target.checked ? t.repos.add(r.id) : t.repos.delete(r.id); renderTask(); } }), r.name)))),
-        h("div", { class: "row", style: "align-items: flex-end" },
-          h("div", { style: "flex: 0 1 180px" }, field(`role-${i}`, "角色", null, h("select", { id: `role-${i}`, onchange: (e) => { t.role = e.target.value; t.tool = t.model = t.effort = t.run = t.access = null; renderTask(); } }, options(roleChoices, t.role)))),
-          reuse ? h("span", { class: "muted", style: "flex: 1 1 200px; padding-bottom: 10px" }, "沿用那個 session 的 provider 和模型")
-            : h("div", { class: "col", style: "flex: 1 1 200px; gap: 6px" }, h("strong", {}, "由誰做"), h("div", { class: "row", style: "min-height: 44px" }, h("span", {}, line), follows ? h("span", { class: "muted small" }, "（角色預設）") : null, h("button", { type: "button", class: "link", onclick: () => { t.choosing = !t.choosing; renderTask(); } }, t.choosing ? "收起" : "更改")))),
+        // One department per task, from a list; a task for another department is another task.
+        h("div", { style: "max-width: 320px" }, field(`repo-${i}`, "哪個部門", null, h("select", { id: `repo-${i}`, onchange: (e) => { t.repos = new Set(e.target.value ? [e.target.value] : []); t.who = null; renderTask(); } },
+          options([{ value: "", label: "選部門" }, ...S.repos.map((r) => ({ value: r.id, label: r.name }))], [...t.repos][0] ?? "")))),
+        whoList,
+        h("div", { style: "max-width: 240px" }, field(`role-${i}`, "角色", null, h("select", { id: `role-${i}`, onchange: (e) => { t.role = e.target.value; t.tool = t.model = t.effort = t.run = t.access = null; renderTask(); } }, options(roleChoices, t.role)))),
+        // Who does it is always in view: the provider, model and effort it will run with, each chosen right here.
+        // A picked session runs with what it was started with; that is shown in their place, as its record says.
+        h("fieldset", {}, h("legend", {}, h("strong", {}, "由誰做"), h("span", { class: "muted" }, picked ? `（沿用 session ${picked.pane}，已開的改不了；要用別的就選「開新的 session」）` : free?.length ? "（選了「開新的 session」時用這些）" : reuse ? "（找這個 provider 的閒置 session，沿用它的模型和 effort；沒有就用下面的開新的 pane）" : "")),
+          picked ? h("div", { class: "row", style: "gap: 8px" },
+              h("span", { class: "chip" }, `Provider：${toolName(tool)}`), h("span", { class: "chip" }, `模型：${picked.context?.model || "不明"}`), h("span", { class: "chip" }, `Effort：${picked.context?.effort || "不明"}`))
+            : h("div", { class: "row", style: "align-items: flex-end" },
+              h("div", { style: "flex: 1 1 140px" }, field(`tool-${i}`, "Provider", null, h("select", { id: `tool-${i}`, onchange: (e) => { t.tool = e.target.value; t.model = t.effort = null; renderTask(); } }, options(allowed, tool)))),
+              h("div", { style: "flex: 1 1 180px" }, field(`model-${i}`, "模型", null, h("select", { id: `model-${i}`, onchange: (e) => { t.tool = tool; t.model = e.target.value === "__auto" ? null : e.target.value; renderTask(); } }, options([{ value: "__auto", label: tool === role.tool && role.model ? `角色預設（${role.model}）` : `${toolName(tool)} 預設` }, ...S.models[tool]], t.model === null ? "__auto" : t.model)))),
+              h("div", { style: "flex: 1 1 140px" }, field(`effort-${i}`, "Effort", null, h("select", { id: `effort-${i}`, onchange: (e) => { t.tool = tool; t.effort = e.target.value === "__auto" ? null : e.target.value; renderTask(); } }, options([{ value: "__auto", label: tool === role.tool && role.effort ? `角色預設（${role.effort}）` : `${toolName(tool)} 預設` }, ...S.efforts[tool]], t.effort === null ? "__auto" : t.effort)))))),
+        free && !free.length ? h("p", { class: "muted small" }, "這個部門現在沒有閒置的 session，會開新的 pane。") : null,
         low && low.remaining <= 20 && !reuse ? h("p", { class: "banner small" }, `${toolName(tool)} 的${low.window}額度只剩 ${low.remaining}%${low.remaining <= 5 ? "，派出時會先暫停，要你確認才送出" : ""}。`) : null,
-        t.choosing && !reuse ? h("div", { class: "row", style: "align-items: flex-end" },
-          h("div", { style: "flex: 1 1 140px" }, field(`tool-${i}`, "Provider", null, h("select", { id: `tool-${i}`, onchange: (e) => { t.tool = e.target.value; t.model = t.effort = null; renderTask(); } }, options(allowed, tool)))),
-          h("div", { style: "flex: 1 1 160px" }, field(`model-${i}`, "模型", null, h("select", { id: `model-${i}`, onchange: (e) => { t.tool = tool; t.model = e.target.value === "__auto" ? null : e.target.value; renderTask(); } }, options([{ value: "__auto", label: "按角色或 provider 預設" }, ...S.models[tool]], t.model === null ? "__auto" : t.model)))),
-          h("div", { style: "flex: 1 1 140px" }, field(`effort-${i}`, "Effort", null, h("select", { id: `effort-${i}`, onchange: (e) => { t.tool = tool; t.effort = e.target.value === "__auto" ? null : e.target.value; renderTask(); } }, options([{ value: "__auto", label: "按角色預設" }, ...S.efforts[tool]], t.effort === null ? "__auto" : t.effort))))) : null,
         headless ? accessChoice(`run-${i}`, access, (v) => { t.access = v; renderTask(); })
           : workMode === "headless" ? h("p", { class: "banner small" }, `${toolName(tool)} 還不能 headless，這個任務會開 Herdr pane。要背景執行，請把 provider 改成 Claude 或 Codex。`) : null,
         h("div", { class: "row", style: "gap: 4px 24px" },
-          headless ? null
+          headless || free ? null
             : h("label", { class: "check" }, h("input", { type: "checkbox", checked: t.reuse, onchange: (e) => { t.reuse = e.target.checked; renderTask(); } }), "派給現有的閒置 session", h("span", { class: "muted" }, "（省 token）")),
           h("label", { class: "check" }, h("input", { type: "checkbox", checked: t.immediate && t.repos.size > 0, disabled: !t.repos.size, onchange: (e) => { t.immediate = e.target.checked; } }), "即時派出", h("span", { class: "muted" }, t.repos.size ? "（不勾就留在待派任務）" : "（要先選部門）"))));
     }),
     h("div", {}, h("button", { type: "button", class: "dashed", onclick: () => { draft.push(blankTask()); renderTask(); } }, "再加一個任務")),
     h("div", { class: "row end" },
       h("button", { type: "button", onclick: () => $("task-dialog").close() }, "取消"),
-      h("button", { type: "button", class: "primary", onclick: async () => {
+      h("button", { type: "button", class: "primary", busy: () => (draft.some((t) => t.immediate && t.repos.size) ? "派出 session 中…" : "建立任務中…"), busyKey: "tasks", onclick: async () => {
+        // Where a list of free sessions was offered, the user picks one (or a new session): nothing is chosen for them.
+        const unpicked = draft.map((t, i) => (freeSessions(t)?.length && t.who === null ? i + 1 : null)).filter(Boolean);
+        if (unpicked.length) {
+          $("task-form").querySelector(".banner.unpicked")?.remove();
+          return void $("task-form").prepend(h("div", { class: "banner unpicked" }, `任務 ${unpicked.join("、")}：在「派給誰」選一個閒置 session，或選「開新的 session」。`));
+        }
         const body = { tasks: draft.map((t) => {
           const role = S.roles.find((r) => r.id === t.role);
+          const picked = freeSessions(t)?.find((a) => a.pane === t.who) ?? null;
           // The tool the form showed (the server would otherwise pick the role's, which may not run headless).
           const allowed = S.tools.filter((x) => [...t.repos].every((id) => S.repos.find((r) => r.id === id)?.tools.includes(x.value)));
           const offered = workMode === "headless" && allowed.some((x) => HEADLESS.includes(x.value)) ? allowed.filter((x) => HEADLESS.includes(x.value)) : allowed;
-          const tool = t.tool ?? (offered.some((x) => x.value === role.tool) ? role.tool : offered[0]?.value);
+          const tool = picked ? toolKey(picked.tool) : t.tool ?? (offered.some((x) => x.value === role.tool) ? role.tool : offered[0]?.value);
           const run = workMode === "headless" && HEADLESS.includes(tool) ? "headless" : "pane";
-          return { what: t.what, repos: [...t.repos], role: t.role, tool: tool ?? undefined, model: t.model, effort: t.effort, run, access: run === "headless" ? t.access ?? undefined : undefined, reuse: run === "pane" && t.reuse, immediate: t.immediate };
+          // A picked session keeps its own model and effort; a list with "new" chosen means a new pane.
+          const reuse = freeSessions(t) ? Boolean(picked) : run === "pane" && t.reuse;
+          return { what: t.what, repos: [...t.repos], role: t.role, tool: tool ?? undefined, model: picked ? null : t.model, effort: picked ? null : t.effort, run, access: run === "headless" ? t.access ?? undefined : undefined, reuse, idlePane: picked?.pane, immediate: t.immediate };
         }) };
-        try { const r = await api("POST", "/api/tasks", body); S = r.view; $("task-dialog").close(); say([...r.errors, ...r.notes].join("\n")); show(r.view.queue.length ? "queue" : "office"); }
-        catch (e) { $("task-form").prepend(h("div", { class: "banner" }, e.message)); }
+        let r;
+        try { r = await api("POST", "/api/tasks", body); }
+        catch (e) { return void $("task-form").prepend(h("div", { class: "banner" }, e.message)); }
+        $("task-dialog").close();
+        say([...(r.errors ?? []), ...(r.notes ?? [])].join("\n"));
+        // The tasks are made. A reply without the page's picture (another office wrote meanwhile) leaves it to the next poll.
+        if (r.view) { S = r.view; show(S.queue.length ? "queue" : "office"); } else render();
       } }, `開 ${draft.length} 個任務`)));
 }
 
@@ -1064,14 +1272,15 @@ function renderQueue() {
               : [{ value: "new", label: "新開 pane" }, { value: "idle", label: "現有閒置 session" }, ...(t.canHeadless ? [{ value: "headless", label: "改用 headless" }] : [])],
               t.run === "headless" ? "headless" : t.reuse ? "idle" : "new", (v) => change(t.id, v === "headless" ? { run: "headless" } : { run: "pane", reuse: v === "idle" })),
             t.run === "headless" ? sel("headless 權限", Object.entries(ACCESS_LABEL).map(([value, label]) => ({ value, label })), t.access, (v) => change(t.id, { access: v })) : null)),
-          h("td", {}, t.reuse ? h("span", { class: "muted" }, "沿用") : sel("Provider", t.toolChoices, t.tool, (v) => change(t.id, { tool: v }))),
+          h("td", {}, sel("Provider", t.toolChoices, t.tool, (v) => change(t.id, { tool: v }))),
           h("td", {}, t.reuse ? h("span", { class: "muted" }, "沿用") : sel("模型", t.modelChoices, t.model, (v) => change(t.id, { model: v }))),
           h("td", {}, t.reuse ? h("span", { class: "muted" }, "沿用") : sel("Effort", t.effortChoices, t.effort, (v) => change(t.id, { effort: v }))),
           h("td", {}, sel("甚麼時候開始", t.startChoices, t.start, (v) => change(t.id, { start: v === "now" ? { type: "now" } : { type: "after", task: v } }))),
           h("td", {}, h("button", { type: "button", class: "link", onclick: () => act(() => api("DELETE", `/api/tasks/${t.id}`)) }, "刪除"))))))),
       h("div", { class: "row between" },
         h("span", { class: "muted small" }, workMode === "headless" ? "背景執行，不開 pane。改用 Herdr pane 的任務會移到 Herdr 模式的待派任務。" : "開 pane，看得到、可以接手；「現有閒置 session」會優先找同一個 provider，找不到就新開 pane。改用 headless 的任務會移到 headless 模式。"),
-        h("button", { type: "button", class: "primary", disabled: !picked.size, onclick: async () => { const ids = [...picked]; picked.clear(); await act(() => api("POST", "/api/dispatch", { ids })); } }, `派出已勾選的 ${picked.size} 個`))));
+        h("button", { type: "button", class: "primary", disabled: !picked.size, busy: "派出 session 中…", busyKey: "dispatch",
+          onclick: () => { const ids = [...picked]; return act(async () => { const r = await api("POST", "/api/dispatch", { ids }); ids.forEach((id) => picked.delete(id)); return r; }); } }, `派出已勾選的 ${picked.size} 個`))));
 }
 
 // ---- meeting ----
@@ -1116,7 +1325,7 @@ function openMeeting() {
       h("p", { id: "meeting-error", class: "banner", hidden: true }),
       h("div", { class: "row end" },
         h("button", { type: "button", onclick: () => $("meeting-dialog").close() }, "取消"),
-        h("button", { type: "button", class: "primary", disabled: !S.repos.length, onclick: async () => {
+        h("button", { type: "button", class: "primary", disabled: !S.repos.length, busy: "召集會議中…", busyKey: "meeting-new", onclick: async () => {
           try {
             const seatsFor = Object.fromEntries(Object.entries(f.seats).filter(([k]) => k === "host" || f.repos.has(k)));
             S = await api("POST", "/api/meetings", { title: f.title, agenda: f.agenda, repoIds: [...f.repos], seats: seatsFor });
@@ -1133,7 +1342,7 @@ let meetingMode = localStorage.getItem("meetingMode") ?? "pixel";
 function seatBubble(m, key) {
   if (m.status === "gathering" || m.status === "closed") return null;
   if (m.status === "starting") return ["入座中…", "calm"];
-  if (key === "host") return m.status === "draft" ? ["寫總表中…", ""] : m.status === "summary" ? ["寫總結中…", ""] : m.status === "open" && m.question ? ["有問題問你", "alert"] : m.status === "open" ? ["等你決定", "calm"] : null;
+  if (key === "host") return m.status === "draft" ? ["寫總表中…", ""] : m.status === "summary" ? ["寫總結中…", ""] : m.status === "reports" && !m.waiting.length ? ["準備寫總表…", ""] : m.status === "open" && m.question ? ["有問題問你", "alert"] : m.status === "open" ? ["等你決定", "calm"] : null;
   if (m.waiting.includes(key)) return [m.status === "split" ? "拆任務中…" : "回報中…", ""];
   if (m.status === "running") { const left = S.work.filter((w) => w.meeting === m.id && w.repoId === key && w.status !== "accepted" && w.status !== "cancelled").length; return left ? [`監督 ${left} 個任務`, "calm"] : ["部門已完成", "calm"]; }
   return null;
@@ -1152,8 +1361,8 @@ function boardroom(m, { editable = false } = {}) {
     const body = lzOn() ? lzBody(avatar, a?.status === "blocked" ? "blocked" : facing) : personSprite(seat.tool, title, host);
     return h("button", { type: "button", class: "seat-spot", "aria-label": `${title}，${ai}${bubble ? `，${bubble[0]}` : ""}${editable ? "。按此更改用的 AI" : ""}`,
       onclick: () => (editable ? openSeat(m, key, title) : a ? openPerson({ ...a, role: host ? "主持" : "主管", resident: true }) : null) },
-      bubble ? h("span", { class: `bubble ${bubble[1]}` }, bubble[0]) : null,
-      h("span", { class: "name" }, h("span", { class: `tool badge ${toolKey(seat.tool)}`, style: "width: 14px; height: 14px; border-radius: 3px; font-size: 10px; margin-right: 4px" }, TOOL_INITIAL[toolKey(seat.tool)] ?? "?"), title),
+      bubble ? h("span", { class: `bubble ${bubble[1]}${bubble[0].endsWith("…") && !m.note ? " wait" : ""}` }, bubble[0]) : null,
+      h("span", { class: "name" }, h("span", { class: `tool badge ${toolKey(seat.tool)}`, style: "width: 14px; height: 14px; border-radius: 3px; font-size: 10px; margin-right: 4px" }, toolIcon(toolKey(seat.tool))), title),
       body,
       editable ? h("span", { class: "ai" }, `${ai || "預設"} ✎`) : null);
   };
@@ -1211,8 +1420,8 @@ function renderMeeting() {
       h("div", { class: "col", style: "gap: 4px" }, h("h2", { class: "big" }, cur.title),
         h("p", { class: "muted" }, STAGE[cur.cancelled ? "cancelled" : cur.status])),
       h("div", { class: "row", style: "gap: 8px" },
-        cur.status === "open" ? h("button", { type: "button", class: "primary", onclick: () => act(() => api("POST", `/api/meetings/${cur.id}/finalize`)) }, "定案，交給各部門") : null,
-        cur.status !== "closed" ? h("button", { type: "button", class: "ghost", onclick: () => { if (confirm(tr("取消這個會議？未驗收的任務會取消，正在工作的人手會被中斷。"))) act(() => api("POST", `/api/meetings/${cur.id}/cancel`)); } }, "取消會議")
+        cur.status === "open" ? h("button", { type: "button", class: "primary", busy: "交給各部門中…", busyKey: `finalize:${cur.id}`, onclick: () => act(() => api("POST", `/api/meetings/${cur.id}/finalize`)) }, "定案，交給各部門") : null,
+        cur.status !== "closed" ? h("button", { type: "button", class: "ghost", busy: "取消會議中…", busyKey: `cancel:${cur.id}`, onclick: () => { if (confirm(tr("取消這個會議？未驗收的任務會取消，正在工作的人手會被中斷。"))) return act(() => api("POST", `/api/meetings/${cur.id}/cancel`)); } }, "取消會議")
           : h("button", { type: "button", onclick: openMeeting }, "召集新會議"))),
     cur.cancelled ? null : h("ol", { class: "steps", "aria-label": "會議進度" }, STEPS.map(([k, label], i) => h("li", { class: i < at ? "done" : i === at ? "now" : "", "aria-current": i === at ? "step" : null }, i < at ? `✓ ${label}` : label))));
 
@@ -1222,11 +1431,11 @@ function renderMeeting() {
       h("div", { class: "staff" },
         [["host", "主持", S.host], ...cur.repoIds.map((rid) => [rid, `${repoName(rid)} 主管`, headRow(rid)])].map(([key, title, a]) => {
           const seat = cur.seats?.[key];
-          const doing = key !== "host" && cur.waiting.includes(key) ? (cur.status === "split" ? "正在拆任務" : "正在回報") : null;
+          const doing = key !== "host" && cur.status !== "closed" && cur.waiting.includes(key) ? (cur.status === "split" ? "正在拆任務" : "正在回報") : null;
           return h("div", { class: "desk", style: "grid-template-columns: 28px minmax(0, 1fr) auto" },
             badge(a?.tool ?? seat?.tool ?? ""),
             h("div", { class: "who" }, h("b", {}, title), h("span", {}, [toolName(seat?.tool ?? toolKey(a?.tool ?? "")), seat?.model, seat?.effort].filter(Boolean).join("・") || "—")),
-            h("span", { class: `state ${a?.status ?? "plain"}` }, doing ?? a?.label ?? (cur.status === "closed" ? "—" : "準備中")));
+            h("span", { class: `state ${doing && !cur.note ? "working" : a?.status ?? "plain"}` }, doing ?? a?.label ?? (cur.status === "closed" ? "—" : "準備中")));
         }))),
     all.length > 1 ? h("section", { class: "card" }, h("h2", {}, "其他會議"),
       h("div", { class: "col", style: "gap: 2px; max-height: 320px; overflow: auto" }, all.filter((m) => m.id !== cur.id).slice().reverse().map((m) => h("button", { type: "button", class: "ghost", style: "justify-content: space-between; display: flex; align-items: center; text-align: left", onclick: () => { meetingId = m.id; renderMeeting(); } },
@@ -1250,14 +1459,14 @@ function renderMeeting() {
         h("section", { class: "card" }, h("h2", {}, "參加的部門"),
           h("div", { class: "row", style: "gap: 8px" }, S.repos.map((r) => h("button", { type: "button", class: "role-toggle", "aria-pressed": cur.repoIds.includes(r.id) ? "true" : "false",
             onclick: () => setupRepos(cur.repoIds.includes(r.id) ? cur.repoIds.filter((x) => x !== r.id) : [...cur.repoIds, r.id]) }, r.name)))),
-        h("div", { class: "row end" }, h("button", { type: "button", class: "primary", style: "min-height: 48px; padding: 0 24px; font-size: 16px", onclick: () => act(() => api("POST", `/api/meetings/${cur.id}/begin`, {})) }, "請主持開始會議"))),
+        h("div", { class: "row end" }, h("button", { type: "button", class: "primary", style: "min-height: 48px; padding: 0 24px; font-size: 16px", busy: "請主持入座中…", busyKey: `begin:${cur.id}`, onclick: () => act(() => api("POST", `/api/meetings/${cur.id}/begin`, {})) }, "請主持開始會議"))),
       h("div", { class: "rail" }, rail[0], rail.at(-1))));
   }
 
   const plan = h("section", { class: "card" },
     h("div", { class: "row between" }, h("h2", {}, decided ? "總表（已定案）" : `總表草稿${cur.round ? `・第 ${cur.round} 版` : ""}`),
       h("span", { class: "faint small" }, cur.status === "open" ? "可以否決某一項，或在下面插話要求修改" : decided ? "按部門拆成任務，由主管驗收" : "")),
-    !cur.items.length ? h("p", { class: "muted" }, cur.status === "draft" ? "主持正在寫總表…" : "主持還沒有寫出總表。") : h("div", {}, cur.items.map((i) => {
+    !cur.items.length ? (cur.status === "draft" && !cur.note ? h("p", { class: "waiting-line" }, h("span", { class: "spin", "aria-hidden": "true" }), "主持正在寫總表…") : h("p", { class: "muted" }, "主持還沒有寫出總表。")) : h("div", {}, cur.items.map((i) => {
       const tasks = tasksOf(i.no);
       return h("div", { class: `plan-item${i.vetoed ? " vetoed" : ""}` },
         h("span", { class: "no" }, String(i.no)),
@@ -1265,18 +1474,19 @@ function renderMeeting() {
           h("strong", {}, i.text),
           h("span", { class: "small muted" }, [repoName(i.repoId), i.vetoed ? "已否決" : i.after.length ? `等第 ${i.after.join("、")} 項完成` : "可以立即開始"].join("・")),
           decided && !i.vetoed ? h("span", { class: "small faint" }, tasks.length ? tasks.map((w) => `${w.id} ${workLabel(w)}`).join("　") : "主管還沒有拆出任務") : null),
-        cur.status === "open" ? h("button", { type: "button", class: "sm", onclick: () => act(() => api("POST", `/api/meetings/${cur.id}/veto`, { no: i.no, vetoed: !i.vetoed })) }, i.vetoed ? "恢復" : "否決")
+        cur.status === "open" ? h("button", { type: "button", class: "sm", busyKey: `veto:${cur.id}:${i.no}`, onclick: () => act(() => api("POST", `/api/meetings/${cur.id}/veto`, { no: i.no, vetoed: !i.vetoed })) }, i.vetoed ? "恢復" : "否決")
           : decided && !i.vetoed ? h("button", { type: "button", class: "sm ghost", onclick: () => { deptRepo = i.repoId; show("dept"); } }, "部門安排") : h("span"));
     })));
 
   const talkTo = [{ value: "host", label: "對主持" }, ...cur.repoIds.map((rid) => ({ value: rid, label: `對${repoName(rid)}主管` }))];
   const log = h("section", { class: "card" }, h("h2", {}, "會議紀錄"),
-    h("div", { class: "log" }, cur.log.map((l) => h("div", { class: `say ${l.who === "host" ? "host" : l.who === "you" ? "you" : ""}` }, h("span", { class: "by" }, who(l.who)), l.text))),
+    h("div", { class: "log" }, cur.log.map((l) => h("div", { class: `say ${l.who === "host" ? "host" : l.who === "you" ? "you" : ""}` }, h("span", { class: "by" }, who(l.who)), l.text)),
+      meetingWaits(cur).map((text) => h("div", { class: "say pending", role: "status" }, h("span", { class: "spin", "aria-hidden": "true" }), text))),
     cur.status === "open" && cur.question ? h("div", { class: "ask" }, h("strong", { class: "small", style: "color: var(--warn); display: block" }, "主持在問你"), cur.question) : null,
     cur.status === "open" ? h("div", { class: "composer" },
       h("select", { id: "talk-to", "aria-label": "對誰說", onchange: (e) => { talk.to = e.target.value; } }, options(talkTo, talk.to)),
-      h("input", { type: "text", id: "talk-text", "aria-label": "插話或回答", placeholder: cur.question ? "回答主持…" : "插話、補充或要求修改…", value: talk.text, oninput: (e) => { talk.text = e.target.value; }, onkeydown: (e) => { if (e.key === "Enter") sendTalk(cur.id); } }),
-      h("button", { type: "button", class: "primary", onclick: () => sendTalk(cur.id) }, "送出")) : null);
+      h("input", { type: "text", id: "talk-text", "aria-label": "插話或回答", placeholder: cur.question ? "回答主持…" : "插話、補充或要求修改…", value: talk.text, oninput: (e) => { talk.text = e.target.value; }, onkeydown: (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && !e.repeat) $("talk-send")?.click(); } }),
+      h("button", { type: "button", id: "talk-send", class: "primary", busy: "送出中…", busyKey: `say:${cur.id}`, onclick: () => sendTalk(cur.id) }, "送出")) : null);
 
   const pixel = meetingMode === "pixel";
   put($("view-meeting"), top,
@@ -1284,6 +1494,16 @@ function renderMeeting() {
     h("div", { class: "layout" },
       h("div", { class: "col", style: "gap: 16px" }, h("div", { class: "row end" }, modeSwitch), pixel ? boardroom(cur) : null, plan, log),
       h("div", { class: "rail" }, pixel ? rail.filter((_, i) => i !== 1) : rail)));
+}
+// Who at the table is still to answer, as lines for the end of the log. None once the meeting is over (a cancelled one
+// keeps its waiting list) or while it is stuck: the banner above says why, and nothing moves until that is fixed.
+function meetingWaits(m) {
+  if (m.status === "closed" || m.note) return [];
+  if (m.status === "starting") return ["大家正在入座…"];
+  const waiting = m.waiting ?? [];
+  // Every head has answered: the chair writes the plan once it is free.
+  const host = m.status === "draft" ? "主持正在寫總表…" : m.status === "summary" ? "主持正在寫總結…" : m.status === "reports" && !waiting.length ? "等主持有空寫總表…" : null;
+  return [host, ...waiting.map((k) => `${repoName(k)} 主管正在${m.status === "split" ? "拆任務" : "回報"}…`)].filter(Boolean);
 }
 async function sendTalk(id) {
   const text = talk.text;
@@ -1409,7 +1629,7 @@ function renderRoles() {
           r.skills.length ? h("div", { class: "row", style: "gap: 8px" }, r.skills.map((s) => h("span", { class: "chip skill" }, s, h("button", { type: "button", class: "x", "aria-label": `移除 ${s}`, onclick: () => save(r, { skills: r.skills.filter((x) => x !== s) }) }, "×")))) : h("span", { class: "muted small" }, "沒有")),
         r.suggest.length ? h("div", { class: "col", style: "gap: 6px" }, h("strong", { class: "small" }, "建議加入"), h("div", { class: "row", style: "gap: 8px" }, r.suggest.map((s) => h("button", { type: "button", class: "dashed", style: "min-height: 36px; border-radius: 999px; padding: 0 12px", onclick: () => save(r, { skills: [...r.skills, s] }) }, `加入 ${s}`)))) : null,
         rest.length ? h("div", { class: "col", style: "gap: 6px" }, h("label", { for: `add-${r.id}` }, h("strong", { class: "small" }, "加入其他已安裝的 skill")), h("select", { id: `add-${r.id}`, onchange: (e) => e.target.value && save(r, { skills: [...r.skills, e.target.value] }) }, h("option", { value: "" }, "選擇 skill"), rest.map((s) => h("option", { value: s }, s)))) : null,
-        r.custom ? h("div", { class: "row end" }, h("button", { type: "button", class: "sm ghost", onclick: () => { if (confirm(tr(`刪除「${r.name}」這個角色？`))) act(() => api("DELETE", `/api/roles/${r.id}`)); } }, "刪除這個角色")) : null) : null);
+        r.custom ? h("div", { class: "row end" }, h("button", { type: "button", class: "sm ghost", busyKey: `role-del:${r.id}`, onclick: () => { if (confirm(tr(`刪除「${r.name}」這個角色？`))) return act(() => api("DELETE", `/api/roles/${r.id}`)); } }, "刪除這個角色")) : null) : null);
   };
   // Highest first: the chair runs meetings, a head per department supervises and checks, the workers do the work.
   const levels = [["主持", S.roles.filter((r) => r.id === "host")], ["部門主管", S.roles.filter((r) => r.id === "head")], ["人手", S.roles.filter((r) => r.worker)]].filter(([, l]) => l.length);
@@ -1465,14 +1685,15 @@ function renderSkills() {
 // A task's result. A headless run shows what it has done step by step, read again every few seconds while it works;
 // once it has stopped it can be taken over in a Herdr pane, on its own session.
 const STEP_MARK = { say: "💬", think: "💭", tool: "▸", note: "ⓘ", error: "⚠", done: "✓" };
+function alertOn() { return document.documentElement.dataset.theme === "alert"; }
 // The alert theme marks steps with plain shapes instead of emoji.
 const STEP_MARK_ALERT = { say: "▶", think: "◇", tool: "■", note: "・", error: "▲", done: "◆" };
-const stepMark = (kind) => (document.documentElement.dataset.theme === "alert" ? STEP_MARK_ALERT : STEP_MARK)[kind] ?? "・";
+const stepMark = (kind) => (alertOn() ? STEP_MARK_ALERT : STEP_MARK)[kind] ?? "・";
 let resultShown = 0; // which opening of the dialog is current, so a late refresh of an earlier one is dropped
 async function openResult(n, { again = false } = {}) {
   const body = $("result-body");
   const shown = again ? resultShown : ++resultShown;
-  if (!again) { put(body, h("p", { class: "muted" }, "讀取中…")); $("result-dialog").showModal(); }
+  if (!again) { put(body, h("p", { class: "waiting-line" }, h("span", { class: "spin", "aria-hidden": "true" }), "讀取中…")); $("result-dialog").showModal(); }
   const close = h("button", { type: "button", onclick: () => $("result-dialog").close() }, "關閉");
   try {
     const r = await api("GET", `/api/tasks/${n.task}/result`);
@@ -1489,7 +1710,7 @@ async function openResult(n, { again = false } = {}) {
       h("h2", { id: "result-title", class: "big" }, r.title),
       kind === "escalated" ? h("div", { class: "ask" }, h("strong", { class: "small", style: "display: block; color: var(--warn)" }, "主管最後一次退回的原因"), n.reason || "（沒有說明）") : null,
       r.headless ? [
-        h("p", { class: "muted small row between" }, h("span", {}, r.status === "working" ? "執行過程（每 2 秒更新；headless 不能中途插話）" : "執行過程"), r.takenOver ? h("span", { class: "chip" }, `已在 ${r.takenOver} 接手`) : null),
+        h("p", { class: "muted small row between" }, r.status === "working" ? h("span", { class: "waiting-line" }, h("span", { class: "spin", "aria-hidden": "true" }), "執行過程（每 2 秒更新；headless 不能中途插話）") : h("span", {}, "執行過程"), r.takenOver ? h("span", { class: "chip" }, `已在 ${r.takenOver} 接手`) : null),
         steps,
         r.status === "working" ? null : [h("p", { class: "muted small" }, "最後回覆"), h("pre", {}, r.result)],
       ] : [h("p", { class: "muted small" }, `${r.pane} 最後顯示的內容`), h("pre", {}, r.result || "這個 pane 現在沒有內容。")],
@@ -1497,24 +1718,35 @@ async function openResult(n, { again = false } = {}) {
       h("div", { class: "row end" }, close,
         r.headless ? null : h("button", { type: "button", onclick: () => act(() => api("POST", "/api/focus", { pane: n.pane })) }, "前往這個 pane"),
         r.takenOver ? h("button", { type: "button", onclick: () => act(() => api("POST", "/api/focus", { pane: r.takenOver })) }, "前往接手的 pane") : null,
-        r.canTakeOver ? h("button", { type: "button", title: "在 Herdr 開一個 pane，接着這次執行的對話繼續做", onclick: async () => { const x = await act(() => api("POST", `/api/tasks/${n.task}/takeover`, { run: r.run })); if (x) openResult(n, { again: true }); } }, "在 Herdr 接手") : null,
-        kind === "escalated" ? h("button", { type: "button", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/rework`, { note: note.value }))) $("result-dialog").close(); } }, "退回重做") : null,
+        r.canTakeOver ? h("button", { type: "button", title: "在 Herdr 開一個 pane，接着這次執行的對話繼續做", busy: "在 Herdr 開 pane 中…", busyKey: `takeover:${n.task}`, onclick: async () => { const x = await act(() => api("POST", `/api/tasks/${n.task}/takeover`, { run: r.run })); if (x) openResult(n, { again: true }); } }, "在 Herdr 接手") : null,
+        kind === "escalated" ? h("button", { type: "button", busy: "退回並重新派出中…", busyKey: `rework:${n.task}`, onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/rework`, { note: note.value }))) $("result-dialog").close(); } }, "退回重做") : null,
         // A headless run: only a finished one can be accepted, only a failed one sent again, and both name the run shown.
-        r.headless && r.status === "working" ? h("button", { type: "button", onclick: () => act(() => api("POST", `/api/tasks/${n.task}/stop`, { run: r.run })) }, "停止")
+        r.headless && r.status === "working" ? h("button", { type: "button", busy: "停止中…", busyKey: `stop:${n.task}`, onclick: () => act(() => api("POST", `/api/tasks/${n.task}/stop`, { run: r.run })) }, "停止")
         : kind === "failed" || (r.headless && r.status === "failed") ? [
-          r.headless ? h("button", { type: "button", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/dismiss`, { run: r.run }))) $("result-dialog").close(); } }, "不要了") : null,
-          r.headless ? h("button", { type: "button", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/resend`, { run: r.run, as: "pane" }))) $("result-dialog").close(); } }, "改用 Herdr pane 重新派出") : null,
-          h("button", { type: "button", class: "primary", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/resend`, { run: r.run }))) $("result-dialog").close(); } }, r.headless ? "再用 headless 派出" : "重新派出")]
+          r.headless ? h("button", { type: "button", busyKey: `dismiss:${n.task}`, onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/dismiss`, { run: r.run }))) $("result-dialog").close(); } }, "不要了") : null,
+          r.headless ? h("button", { type: "button", busy: "派出 session 中…", busyKey: `resend-pane:${n.task}`, onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/resend`, { run: r.run, as: "pane" }))) $("result-dialog").close(); } }, "改用 Herdr pane 重新派出") : null,
+          h("button", { type: "button", class: "primary", busy: "派出 session 中…", busyKey: `resend:${n.task}`, onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/resend`, { run: r.run }))) $("result-dialog").close(); } }, r.headless ? "再用 headless 派出" : "重新派出")]
         : kind === "view" ? null
         : [
           // Only a pane the office opened for this task alone; a borrowed or shared one is never offered.
           kind === "accept" && !n.meeting ? h("button", { type: "button", title: "寫下還差甚麼，送回同一個 session 接着做", onclick: () => { follow.set(n.task, follow.get(n.task) ?? ""); $("result-dialog").close(); show("office"); setTimeout(() => $(`follow-${n.task}`)?.focus(), 0); } }, "✗ 未完成，接着做") : null,
-          kind === "accept" && r.closable ? h("button", { type: "button", title: `驗收後關閉 ${r.pane}（它的對話會一起關掉）`, onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/accept`, { close: true }))) $("result-dialog").close(); } }, "驗收並關閉 pane") : null,
-          h("button", { type: "button", class: "primary", onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/accept`, r.headless ? { run: r.run } : undefined))) $("result-dialog").close(); } }, kind === "escalated" ? "當作通過" : "驗收")]));
+          kind === "accept" && r.closable ? h("button", { type: "button", title: `驗收後關閉 ${r.pane}（它的對話會一起關掉）`, busyKey: `accept-close:${n.task}`, onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/accept`, { close: true }))) $("result-dialog").close(); } }, "驗收並關閉 pane") : null,
+          h("button", { type: "button", class: "primary", busyKey: `accept:${n.task}`, onclick: async () => { if (await act(() => api("POST", `/api/tasks/${n.task}/accept`, r.headless ? { run: r.run } : undefined))) $("result-dialog").close(); } }, kind === "escalated" ? "當作通過" : "驗收")]));
     const list = body.querySelector(".steps");
     if (list) list.scrollTop = atEnd ? list.scrollHeight : old.scrollTop;
     if (r.headless && r.status === "working") setTimeout(() => { if (shown === resultShown && $("result-dialog").open) openResult(n, { again: true }); }, 2000);
   } catch (e) { if (shown === resultShown) put(body, h("p", {}, e.message), h("div", {}, close)); }
+}
+
+// The alert theme flashes a full-page alert card for a moment when more things wait for you than at the last poll
+// (not on the first load). It takes no clicks and is hidden from screen readers; the needs list says the same.
+let needsSeen = null, alarmTimer = null;
+function alertAlarm(more) {
+  if (!alertOn()) return;
+  $("alert-alarm-sub").textContent = `有 ${more} 件新事項等你處理`;
+  $("alert-alarm").hidden = false;
+  clearTimeout(alarmTimer);
+  alarmTimer = setTimeout(() => { $("alert-alarm").hidden = true; }, 2600);
 }
 
 const TITLES = { office: "辦公室", meeting: "會議", dept: "部門安排", queue: "待派任務", roles: "角色設定", skills: "Skill" };
@@ -1536,6 +1768,10 @@ function header() {
   $("nav-queue").hidden = !c.queued && view !== "queue";
   $("nav-queue").textContent = `待派任務（${c.queued}）`;
   document.title = c.needsYou ? `(${c.needsYou}) 等你處理 · AI 辦公室` : "AI 辦公室";
+  document.documentElement.toggleAttribute("data-alert", c.needsYou > 0);
+  const before = needsSeen;
+  needsSeen = c.needsYou;
+  if (before !== null && c.needsYou > before) alertAlarm(c.needsYou - before);
   for (const b of document.querySelectorAll("nav [data-view]")) b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
 }
 // The page shown is kept in the address (#roles, #meeting/m2, #dept/r1), so a reload, which happens whenever the

@@ -41,6 +41,22 @@ test("claudeContext takes the last reply's input, cached and new tokens as the c
   assert.equal(claudeContext("{\"type\":\"user\"}"), null);
 });
 
+test("claudeContext and codexRecord also say which model and effort the session is using now", () => {
+  const claude = [
+    { type: "assistant", effort: "low", message: { model: "claude-opus-5-5", usage: { input_tokens: 1 } } },
+    { type: "assistant", effort: "high", message: { model: "claude-sonnet-5-5", usage: { input_tokens: 2 } } },
+  ].map((l) => JSON.stringify(l)).join("\n");
+  assert.deepEqual(claudeContext(claude), { tokens: 2, model: "claude-sonnet-5-5", effort: "high" });
+  const codex = [
+    { type: "turn_context", payload: { model: "gpt-6", effort: "medium" } },
+    { type: "event_msg", payload: { type: "token_count", info: { last_token_usage: { input_tokens: 9 }, model_context_window: 100 } } },
+    { type: "turn_context", payload: { model: "gpt-6", effort: "xhigh" } },
+  ].map((l) => JSON.stringify(l)).join("\n");
+  assert.deepEqual(codexRecord(codex).context, { tokens: 9, window: 100, model: "gpt-6", effort: "xhigh" });
+  // Started, but no reply yet: what it runs with is known before any tokens are.
+  assert.deepEqual(codexRecord(JSON.stringify({ type: "turn_context", payload: { model: "gpt-6", effort: "low" } })).context, { tokens: 0, window: null, model: "gpt-6", effort: "low" });
+});
+
 test("claudeQuota reads the file the status line saves, with a BOM, and says when it was saved", () => {
   const text = "﻿" + JSON.stringify({ five_hour: { used_percentage: 7, resets_at: 1796398800 }, seven_day: { used_percentage: 45, resets_at: 1796684400 } });
   assert.deepEqual(claudeQuota(text, 1796390000000), [

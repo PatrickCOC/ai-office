@@ -7,6 +7,8 @@ A local web page that turns your repos into **departments** and your AI coding s
 - Node built-ins and plain HTML only. Nothing to install.
 - The interface is in Traditional Chinese, with an English option (see [Language](#language)).
 
+![The office in demo mode: what needs you, the pixel office and the quota left](docs/images/office.png)
+
 ## Try it first: demo mode
 
 ```sh
@@ -37,7 +39,8 @@ Then open **http://127.0.0.1:8787/**. Demo mode needs only Node 22: no Herdr, no
 
 You are ready to:
 
-- **開任務** (open a task): write what you want in your own words, choose repos and a role, and send it now. It goes to an idle session of the same provider, or to a new pane.
+- **開任務** (open a task): write what you want in your own words, choose a department from the list and a role, and send it now or keep it in the queue. When the department has idle sessions, they are listed with their provider, model and effort, and you pick one or 開新的 session (a new session); nothing is picked for you. A new session takes the provider, model and effort you choose in the form; a session already open keeps what it was started with.
+![Opening a task: pick an idle session or open a new one](docs/images/task.png)
 - **召集會議** (call a meeting): see [Meetings](#meetings).
 
 ### Options
@@ -62,6 +65,10 @@ The page only answers on this machine. Each start issues a new access token; rel
 | 待派任務 Queue | Tasks waiting to be sent, when any. |
 | 角色設定 Roles | An org chart from the chair down. Each role folds open to its provider, model, effort, skills and character. You can add roles of your own. |
 | Skill | Every skill installed for your tools, including Claude plugins, with which roles use it. |
+
+Each provider is shown by its own icon. The bar of sessions above the office names each one's department and pane, so two sessions of the same provider can be told apart. The theme button in the sidebar switches to 紫綠警戒 (Alert): when something new needs you, it flashes a full-page alert for a moment (no motion when your system asks for reduced motion).
+
+![The Alert theme's alarm when something new needs you](docs/images/alert-alarm.png)
 
 Usage follows the sessions. Each running session's context in use is read from the record it keeps itself (Claude, Codex, Grok and Antigravity). Plan limits: Claude's and Codex's come from what their sessions write to disk; Grok's (its agent's `_x.ai/billing`) and Antigravity's (`agy usage --json`) are asked of the local program only while a session of that tool runs, when one appears and when one finishes a turn, at most every 5 minutes. With no session of a tool, nothing about it is read. Only the share left, the reset time and when it was read are kept; no sign-in data.
 
@@ -105,7 +112,9 @@ With `--tools`, only the listed built-in tools exist in the run, so permissions 
 
 A finished one-off task can be judged right in 等你處理: it shows the end of the last reply (a headless run's at once, a pane's on request), with **✓ 通過** (accept) and **✗ 未完成** (not finished). 未完成 asks what is still missing and sends only that back to the same session, which already has the task and what it did: a pane task gets it in its pane; a headless run's session is carried on by a new run of the tool's own resume (`claude -p --resume <session>`, `codex exec … resume <session> -`), with the same access. The task stays one task and comes back to 等你處理 when it stops again, counting its rounds. It cannot carry on when its pane has been closed, when the session is busy or doing another task, or when a headless run is still working or has been taken over in a pane (carry on there). A headless round's usage is that round's own.
 
-A pane the office opened for a one-off task stays open after 驗收, so you can ask it more; 驗收並關閉 pane accepts and closes it in one go. It is offered only for a pane opened for that task alone: a session that was already open, a pane another task is using, and a meeting's sessions are never closed by the office.
+A pane the office opened for a one-off task stays open after 驗收, so you can ask it more; 驗收並關閉 pane accepts and closes it in one go, offered only for a pane opened for that task alone.
+
+To close a pane on its own, click the person in the pixel office (or 詳情 in the list) and press 關閉 pane; the confirmation names the pane and warns that work under way stops. This also works for a session that was already open: its unfinished one-off tasks are marked as closed, not accepted. The chair's and heads' resident panes, and panes with unfinished meeting tasks, cannot be closed, and say why. Headless runs keep their 停止 button.
 
 A finished run waits under 等你處理 for acceptance with its last reply and what it used; a run still working cannot be accepted. A failed one can be sent again, and a running one stopped. Each run has its own id: a page showing an earlier run cannot accept, stop or resend a later one. The office notes when each run's process started (first in the run's own `<run>.pid` file, so the process is not lost when another office keeps the data file busy at that moment), and only stops a process whose start time matches; one it cannot match, it leaves alone and tells you. A stop the system refuses is reported, and the run stays as it was. A run whose process cannot be identified is still followed, but the office will not stop it or start another beside it; a failed run whose process is gone can be let go (不要了). On a machine with an enterprise-managed Claude MCP configuration (`managed-mcp.json`), Claude cannot start with `--strict-mcp-config`, so read and edit runs are refused there with that reason. In the pixel office a run shows as a person at a desk. Only Claude and Codex run headless so far; other tools, and tasks split from a meeting (their head checks the work in a pane), still use a pane.
 
@@ -123,13 +132,18 @@ The office only reads PNGs from that folder to show them; it copies nothing. Lim
 
 ### Claude's quota
 
-Claude only reports its 5-hour and weekly usage to its status line script. To show it in the office, add one line to your status line script that saves `rate_limits` to `~/.claude/office-quota.json`. In PowerShell, after the script has read its input into `$j`:
+Claude gives its 5-hour and weekly quota only to Claude Code's status line. The office reads no sign-in data and makes no requests to Anthropic of its own: using a Claude subscription's OAuth token from another tool breaks Anthropic's terms.
 
-```powershell
-if ($j.rate_limits) { try { $j.rate_limits | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 "$env:USERPROFILE\.claude\office-quota.json" } catch {} }
-```
+On the 額度剩餘 (quota left) card, press **設定 Claude 額度讀取** (set up Claude quota reading). After you confirm, the office:
 
-The numbers update whenever a Claude session is running.
+1. backs up Claude Code's `settings.json` (in `~/.claude/`, or `CLAUDE_CONFIG_DIR`);
+2. sets the status line to `bin/claude-statusline.mjs`, which saves the quota to `office-quota.json` and hands the same input to the status line you had before, so Claude shows what it showed before.
+
+**還原原本的 status line** (restore) puts your status line back as it was. Your earlier status line runs through the system shell (`cmd` on Windows), so a command written only for bash may need to start with `bash -c`. Demo mode uses a Claude folder of its own and never touches yours.
+
+### Icons
+
+The providers' icons are from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT License, Copyright (c) 2023 LobeHub). The marks are their owners' trademarks and only show which tool is which.
 
 ## Your data
 

@@ -1,5 +1,6 @@
 // What the office page shows: the office's own state joined with what Herdr reports right now. Pure.
 import { blockers } from "./meeting.mjs";
+import { paneCloseError } from "./panes.mjs";
 import { EFFORTS, MODELS, normPath, TOOL_NAME, TOOLS, canHeadless, runOf } from "./state.mjs";
 
 const HERDR_TOOL = { claude: "Claude", codex: "Codex", grok: "Grok", agy: "Antigravity", gemini: "Gemini", cursor: "Cursor" };
@@ -61,6 +62,7 @@ export function officeView(state, { agents, workspaces, now, seen, settleMs = SE
       return {
         repoId: headRepo, cwd: normPath(a.cwd ?? ""), folder, pane: a.pane_id, tool: HERDR_TOOL[a.agent] ?? a.agent, name: a.name ?? "",
         status, label: LABEL[status], attention: status === "blocked", resident: true, host: isHost, role: isHost ? "主持" : "主管", task: null,
+        closePaneReason: paneCloseError(state, a.pane_id, agents),
         title: isHost ? (open ? `會議「${open.title}」` : "沒有進行中的會議") : supervising(headRepo),
         minutes: was && was.status === a.agent_status ? minutes(was.since, now) : null,
       };
@@ -68,6 +70,9 @@ export function officeView(state, { agents, workspaces, now, seen, settleMs = SE
     return {
       repoId: repos.find((r) => inside(r.key, cwd))?.id ?? null, cwd: normPath(a.cwd ?? ""), folder,
       pane: a.pane_id, tool: HERDR_TOOL[a.agent] ?? a.agent, name: a.name ?? "", status, label: LABEL[status], attention: status === "blocked",
+      closePaneReason: paneCloseError(state, a.pane_id, agents),
+      // free: it can take a new small task now (not working, not held by a meeting's task or by one being checked).
+      free: (status === "idle" || status === "done") && !(task && (task.meeting || task.status === "delivered")),
       role: task ? roleName(task.role) : "", task: task?.id ?? null, taskStatus: task?.status ?? null, taskUsed: task?.used ?? null, title: task ? task.title : titleOf(a, folder),
       minutes: task ? minutes(task.dispatchedAt, now) : was && was.status === a.agent_status ? minutes(was.since, now) : null,
     };

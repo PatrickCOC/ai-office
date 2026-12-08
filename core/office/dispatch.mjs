@@ -23,10 +23,11 @@ export const doneLabel = (task) => `已驗收 ${task.id}｜${cut(task.title)}`;
 
 // A session that is free to take a small task: in the repo, not working, not already on another task of ours.
 // Only a session of the task's own provider: the user chose the provider, so another tool must never take it.
+// The session the user picked (task.idlePane) comes first while it is still free; otherwise any free one of that provider.
 // Returns its pane id, or null (the caller then opens a new pane with the right tool).
 export function pickIdle(task, repo, agents, taken) {
-  const free = agents.filter((a) => (a.agent_status === "idle" || a.agent_status === "done") && inside(repo.path, a.cwd ?? "") && !taken.includes(a.pane_id));
-  return free.find((a) => a.agent === (KIND[task.tool] ?? task.tool))?.pane_id ?? null;
+  const free = agents.filter((a) => (a.agent_status === "idle" || a.agent_status === "done") && inside(repo.path, a.cwd ?? "") && !taken.includes(a.pane_id) && a.agent === (KIND[task.tool] ?? task.tool));
+  return (free.find((a) => a.pane_id === task.idlePane) ?? free[0])?.pane_id ?? null;
 }
 
 // The steps that open a resident session (the chair, or a repo's head) and start its tool there.

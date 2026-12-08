@@ -18,7 +18,9 @@ import { HEADLESS_TOOLS, freshRun, headlessArgs, runStep, runSteps } from "../co
 import { renderFollowUp, renderMessage, tidyOutput } from "../core/office/message.mjs";
 import { readTrust, trustOf } from "../core/office/trust.mjs";
 import { agyContext, agyQuota, claudeContext, claudeQuota, codexRecord, grokContext, grokQuota, sessionTotals, transcriptPath, usedBetween } from "../core/office/usage.mjs";
+import { SCRIPT as STATUSLINE_SCRIPT, installStatusLine, isOurs, restoreStatusLine } from "../core/office/statusline.mjs";
 import { officeView, track } from "../core/office/office.mjs";
+import { paneCloseError, markPaneClosed } from "../core/office/panes.mjs";
 import { TOOL_NAME, TOOLS, runOf, acceptTask, addRepo, addRole, dueTasks, emptyState, markDispatched, migrate, normPath, openTasks, recommendSkills, removeRepo, removeRole, removeTask, scheduleTask, updateRepo, updateRole, updateTask } from "../core/office/state.mjs";
 
 const REPO = normPath(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
@@ -97,9 +99,11 @@ export function readAgyQuota() {
   });
 }
 
-// Claude's quota as the user's status line script saved it (see "Claude's quota" in the README). Nothing if the file is not there.
+// Claude Code's own folder: CLAUDE_CONFIG_DIR when set, as Claude itself uses it.
+const CLAUDE_DIR = normPath(process.env.CLAUDE_CONFIG_DIR || `${homedir()}/.claude`);
+// Claude's quota as its status line saved it (see "Claude 的額度" in the README). Nothing if the file is not there.
 function readClaudeQuota() {
-  const file = `${normPath(homedir())}/.claude/office-quota.json`;
+  const file = `${CLAUDE_DIR}/office-quota.json`;
   return isFile(file) ? claudeQuota(readFileSync(file, "utf8"), statSync(file).mtimeMs) : [];
 }
 
@@ -388,7 +392,7 @@ function inspect(path) {
 
 const at = (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj);
 
-export function startOffice({ port = 8787, dataFile = `${REPO}/data/office.json`, source = herdrSource, run = herdr, read = herdrRead, skills = installedSkills, settleMs, home = REPO, trust = trustRecords, context = readContext, assets = assetFolders, catalog = skillCatalog, plan = readPlanQuota, ready = toolReady, totals = readTotals, launch = launchHeadless, alive = pidAlive, stop = stopProcess, identify = processStart, grok = readGrokQuota, agy = readAgyQuota, demo = false } = {}) {
+export function startOffice({ port = 8787, dataFile = `${REPO}/data/office.json`, source = herdrSource, run = herdr, read = herdrRead, skills = installedSkills, settleMs, home = REPO, trust = trustRecords, context = readContext, assets = assetFolders, catalog = skillCatalog, plan = readPlanQuota, ready = toolReady, totals = readTotals, launch = launchHeadless, alive = pidAlive, stop = stopProcess, identify = processStart, grok = readGrokQuota, agy = readAgyQuota, demo = false, claudeDir = CLAUDE_DIR } = {}) {
   // The skill list changes rarely and reading every SKILL.md on each page poll is wasteful: once a minute is enough.
   let skillList = { at: 0, list: [] };
   const skillsNow = () => { if (Date.now() - skillList.at > 60_000) { try { skillList = { at: Date.now(), list: catalog() }; } catch { /* keep the last */ } } return skillList.list; };
@@ -492,6 +496,38 @@ export function startOffice({ port = 8787, dataFile = `${REPO}/data/office.json`
   // Labels a pane in Herdr. A label is a convenience: failing to set one never fails what was being done.
   const label = (pane, text) => { try { run(["pane", "rename", pane, ...(text ? [text] : ["--clear"])]); } catch { /* the pane may be gone */ } };
 
+  // Claude's quota reaches the office only through Claude Code's status line. Setting it up puts the office's own
+  // command (bin/claude-statusline.mjs) there, which saves the quota and passes on to the status line the user had;
+  // restoring gives that one back. Claude Code's settings.json is copied aside before each change, and a file the
+  // office cannot read is never written.
+  const claudeSettings = `${claudeDir}/settings.json`;
+  const claudeKept = `${claudeDir}/office-statusline.json`;
+  const readClaudeSettings = () => {
+    if (!isFile(claudeSettings)) return null;
+    try { return JSON.parse(readFileSync(claudeSettings, "utf8").replace(/^﻿/, "")); }
+    catch { throw new Error(`讀不懂 Claude 的 settings.json（${claudeSettings}），沒有改動；請先自己檢查那個檔案`); }
+  };
+  // "office": the office's command is the status line; "other": the user's own; "none": no status line; "unreadable".
+  const claudeStatusLine = () => { let s; try { s = readClaudeSettings(); } catch { return "unreadable"; } return isOurs(s) ? "office" : s?.statusLine ? "other" : "none"; };
+  const writeAside = (file, text) => { writeFileSync(`${file}.tmp`, text); renameSync(`${file}.tmp`, file); };
+  const backupClaudeSettings = () => { if (isFile(claudeSettings)) writeFileSync(`${claudeSettings}.office-backup-${Date.now()}`, readFileSync(claudeSettings)); };
+  function setupClaudeQuota() {
+    const { settings, previous } = installStatusLine(readClaudeSettings() ?? {}, `"${normPath(process.execPath)}" "${REPO}/bin/${STATUSLINE_SCRIPT}"`);
+    mkdirSync(claudeDir, { recursive: true });
+    backupClaudeSettings();
+    // What to pass on to and give back is kept first: settings pointing at the office's command never go without it.
+    writeAside(claudeKept, JSON.stringify({ previous, installedAt: Date.now() }, null, 2) + "\n");
+    writeAside(claudeSettings, JSON.stringify(settings, null, 2) + "\n");
+  }
+  function restoreClaudeQuota() {
+    let kept;
+    try { kept = JSON.parse(readFileSync(claudeKept, "utf8")); } catch { throw new Error("找不到設定前的 status line 紀錄，沒有還原"); }
+    const settings = restoreStatusLine(readClaudeSettings() ?? {}, kept.previous ?? null);
+    backupClaudeSettings();
+    writeAside(claudeSettings, JSON.stringify(settings, null, 2) + "\n");
+    try { unlinkSync(claudeKept); } catch { /* already gone */ }
+  }
+
   // Sends the task to an agent through Herdr: an existing idle session when the task asks for one and one is
   // free, otherwise a new pane with the task's tool and model. Returns a note when it had to fall back.
   function dispatch(id) {
@@ -551,6 +587,7 @@ export function startOffice({ port = 8787, dataFile = `${REPO}/data/office.json`
     // Its use is settled now, from the session's totals at the hand-over, then kept.
     save({ ...state, tasks: state.tasks.map((t) => (t.id === id ? { ...t, usedBefore, usedUnknown, used: null, usedFrozen: false }
       : idle && t.pane === idle && t.status === "dispatched" && !t.usedFrozen ? { ...t, usedFrozen: true, used: t.usedUnknown || !usedBefore ? t.used ?? null : usedBetween(t.usedBefore ?? null, usedBefore) ?? t.used ?? null } : t)) });
+    if (task.reuse && task.idlePane && idle !== task.idlePane) return `${id}：你選的 session（${task.idlePane}）已經不閒置，${idle ? `改派給 ${idle}` : "已改為開新的 pane"}。`;
     return task.reuse && !idle ? `${id}：這個 repo 內沒有閒置的 session，已改為開新的 pane。` : null;
   }
 
@@ -831,7 +868,7 @@ export function startOffice({ port = 8787, dataFile = `${REPO}/data/office.json`
     const rooms = v.rooms.map((r) => ({ ...r, agents: withContext(r.agents), trust: trustOf(trust(), r.path, r.tools, { codexProject }) }));
     const outside = v.outside.map((g) => ({ ...g, agents: withContext(g.agents) }));
     // The page's version: when office.html changes on disk, open pages reload themselves.
-    return { ...v, demo, rooms, outside, usage, untrusted: untrustedPairs(), pageVersion: statSync(`${REPO}/web/office.html`).mtimeMs, assets: Object.fromEntries(Object.entries(assets()).filter(([, d]) => isDir(d)).map(([k]) => [k, true])), home: { path: normPath(home), trust: trustOf(trust(), home, TOOLS, { codexProject }) }, trusting, ...sent, installed, skills: skillsNow(), roles: state.roles.map((r) => ({ ...r, suggest: recommendSkills(r, installed) })) };
+    return { ...v, demo, rooms, outside, usage, untrusted: untrustedPairs(), pageVersion: statSync(`${REPO}/web/office.html`).mtimeMs, assets: Object.fromEntries(Object.entries(assets()).filter(([, d]) => isDir(d)).map(([k]) => [k, true])), home: { path: normPath(home), trust: trustOf(trust(), home, TOOLS, { codexProject }) }, trusting, claudeStatusLine: claudeStatusLine(), ...sent, installed, skills: skillsNow(), roles: state.roles.map((r) => ({ ...r, suggest: recommendSkills(r, installed) })) };
   }
 
   // What a headless run has done so far, step by step, from its log (its last 2 MB: a long run shows its latest steps),
@@ -1076,7 +1113,21 @@ export function startOffice({ port = 8787, dataFile = `${REPO}/data/office.json`
       for (const x of untrustedPairs()) ws = openTrust(x.repoId, x.tool, { workspace: ws }) ?? ws;
       return view();
     }],
+    ["POST", /^\/api\/claude-quota\/setup$/, () => { setupClaudeQuota(); return view(); }],
+    ["POST", /^\/api\/claude-quota\/restore$/, () => { restoreClaudeQuota(); return view(); }],
     ["POST", /^\/api\/focus$/, (m, b) => { run(["agent", "focus", String(b.pane)]); return { ok: true }; }],
+    ["POST", /^\/api\/panes\/close$/, (m, b) => {
+      sync(true);
+      const error = paneCloseError(state, b.pane, source().agents);
+      if (error) throw new Error(error);
+      run(["pane", "close", b.pane]);
+      // A successful external close cannot be rolled back if saving or refreshing fails afterwards.
+      const errors = [];
+      try { save(markPaneClosed(state, b.pane, Date.now())); }
+      catch (e) { errors.push(`pane 已關閉，但任務狀態未儲存：${e.message}`); }
+      try { return { ok: true, view: view(), errors }; }
+      catch (e) { return { ok: true, errors: [...errors, `pane 已關閉，但畫面未更新：${e.message}`] }; }
+    }],
   ];
 
   const server = createServer((req, res) => {

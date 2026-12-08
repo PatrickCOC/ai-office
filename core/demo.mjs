@@ -191,15 +191,20 @@ export function demoWorld({ lang } = {}) {
   return {
     dir, repos, text: T,
     options: {
+      // Its own Claude folder: setting up the Claude quota in the demo never touches the real one.
+      claudeDir: (mkdirSync(join(dir, "claude"), { recursive: true }), join(dir, "claude").split("\\").join("/")),
       dataFile: join(dir, "office.json").split("\\").join("/"), home, source, run, read, launch, alive, stop,
       identify: (p) => `demo-${p}`, ready: () => null, trust: trusted, plan, grok: async () => [], agy: async () => [],
       settleMs: WORK_MS + 1000, // a pretend session never pauses mid-task, so a short wait is enough
       // Always the built-in art: the demo shows what anyone who downloads the office sees, never an asset pack.
-      context: () => null, totals: () => null, assets: () => ({}), catalog, skills: () => catalog().map((s) => s.name), demo: true,
+      context: (a) => DEMO_CONTEXT[a.agent] ?? null, totals: () => null, assets: () => ({}), catalog, skills: () => catalog().map((s) => s.name), demo: true,
     },
     close: () => { for (const t of timers) clearTimeout(t); for (const p of running.keys()) stop(p); },
   };
 }
+
+// What a pretend session runs with, shown where an idle session is picked for a task.
+const DEMO_CONTEXT = { claude: { tokens: 48000, window: 200000, model: "sonnet", effort: "high" }, codex: { tokens: 63000, window: 258400, model: "gpt-6.1-terra", effort: "medium" } };
 
 // The office's first state in the demo: two departments and two tasks already under way, so there is something to
 // look at, accept or send back from the first minute.
